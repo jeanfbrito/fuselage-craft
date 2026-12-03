@@ -112,7 +112,7 @@ function fuselageInstalled() {
 /**
  * Read the `version` field from a package's package.json.
  */
-function readPackageVersion(pkgName) {
+export function readPackageVersion(pkgName) {
   try {
     const pkgJson = JSON.parse(readFileSync(resolvePkgJson(pkgName), 'utf8'));
     if (pkgJson && pkgJson.version) return pkgJson.version;

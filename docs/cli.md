@@ -316,7 +316,7 @@ fuselage-gate 'src/**/*.tsx' --no-ignore  # skip ignore.md, report all findings
 
 ## fuselage-craft-gate/prefer-button
 
-- path: src/legacy/\*.tsx
+- path: src/legacy/*.tsx
   reason: full legacy folder; tracked by ticket FOO-123
 ```
 

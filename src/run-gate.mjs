@@ -22,12 +22,18 @@
 
 import { ESLint } from 'eslint';
 import { spawn } from 'child_process';
-import { readFileSync } from 'fs';
-import { fileURLToPath, pathToFileURL } from 'url';
-import { dirname, resolve as pathResolve, relative, join } from 'path';
+import { fileURLToPath } from 'url';
+import { dirname, resolve as pathResolve, relative } from 'path';
 import { argv, exit, cwd } from 'process';
 import { writeSnapshot } from './audit-snapshot.mjs';
 import { loadIgnore, filterFindings } from './ignore-filter.mjs';
+import {
+  resolveCategory,
+  resolveDeprecated,
+  resolveDeprecatedProps,
+  reconcileCompanions,
+  readPackageVersion,
+} from './resolve.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -67,10 +73,7 @@ const targetGlobs = globArgs.length > 0 ? globArgs : DEFAULT_GLOBS;
  * On failure, returns null and the rule falls back to its raw-HTML default.
  */
 async function loadLiveFuselageControls() {
-  // resolve.mjs lives alongside this file in src/
-  const resolverPath = pathToFileURL(join(GATE_DIR, 'resolve.mjs')).href;
   try {
-    const { resolveCategory } = await import(resolverPath);
     const result = await resolveCategory('inputs');
     if (result.status === 'ok' && Array.isArray(result.data) && result.data.length > 0) {
       return result.data;
@@ -95,9 +98,7 @@ async function loadLiveFuselageControls() {
  * Returns the semantic data array on success, or null on failure (rule no-ops).
  */
 async function loadLivePalette() {
-  const resolverPath = pathToFileURL(join(GATE_DIR, 'resolve.mjs')).href;
   try {
-    const { resolveCategory } = await import(resolverPath);
     const result = await resolveCategory('semantic');
     if (result.status === 'ok' && Array.isArray(result.data) && result.data.length > 0) {
       return result.data;
@@ -122,9 +123,7 @@ async function loadLivePalette() {
  * Returns the deprecated data array on success, or null on failure (rule no-ops).
  */
 async function loadLiveDeprecated() {
-  const resolverPath = pathToFileURL(join(GATE_DIR, 'resolve.mjs')).href;
   try {
-    const { resolveDeprecated, resolveDeprecatedProps } = await import(resolverPath);
     const result = await resolveDeprecated();
     const propsResult = await resolveDeprecatedProps();
     if (propsResult.status !== 'ok') {
@@ -244,15 +243,12 @@ async function runLintGate(fuselageControls, livePalette, liveDeprecated) {
 // ─── Companion gate ───────────────────────────────────────────────────────────
 
 /**
- * Run the companion-reconciliation check by dynamically importing
- * reconcileCompanions from resolve.mjs (same pattern as loadLivePalette /
- * loadLiveFuselageControls).  Never throws; on any infra failure returns
+ * Run the companion-reconciliation check (reconcileCompanions from resolve.mjs).
+ * Never throws; on any infra failure returns
  * { status:'unavailable', reason, missing:[] }.
  */
 async function runCompanionGate() {
-  const resolverPath = pathToFileURL(join(GATE_DIR, 'resolve.mjs')).href;
   try {
-    const { reconcileCompanions } = await import(resolverPath);
     return await reconcileCompanions();
   } catch (err) {
     return { status: 'unavailable', reason: err.message, missing: [] };
@@ -264,7 +260,7 @@ async function runCompanionGate() {
 function runTypeGate() {
   return new Promise((promiseResolve) => {
     // typecheck.mjs lives alongside this file in src/
-    const scriptPath = new URL('./typecheck.mjs', import.meta.url).pathname;
+    const scriptPath = fileURLToPath(new URL('./typecheck.mjs', import.meta.url));
 
     const child = spawn(process.execPath, [scriptPath], {
       stdio: 'inherit',
@@ -379,7 +375,7 @@ for (const r of rawResults) {
   for (const msg of r.messages) {
     rawFindings.push({
       ruleId: msg.ruleId ?? null,
-      filePath: r.filePath,
+      filePath: relative(cwd(), r.filePath),
       line: msg.line ?? 0,
       column: msg.column ?? 0,
       messageId: msg.messageId ?? '',
@@ -399,15 +395,9 @@ const gateEnvelope = {
 if (enableSnapshot) {
   process.stdout.write('\n─── Snapshot ────────────────────────────────────────\n');
 
-  // Resolve installed @rocket.chat/fuselage version from the consumer's node_modules.
-  let fuselageVersion = null;
-  try {
-    const pkgJsonPath = join(cwd(), 'node_modules', '@rocket.chat', 'fuselage', 'package.json');
-    const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf-8'));
-    fuselageVersion = pkgJson.version ?? null;
-  } catch {
-    // not installed or unreadable — null is fine, assembleSnapshot accepts it
-  }
+  // Installed @rocket.chat/fuselage version, resolved from the consumer root (hoisted deps included).
+  const v = readPackageVersion('@rocket.chat/fuselage');
+  const fuselageVersion = v === 'not installed' ? null : v;
 
   try {
     const { path: snapshotPath } = await writeSnapshot(gateEnvelope, {
@@ -434,19 +424,18 @@ if (enableIgnore) {
   }
 
   if (ignore.entries.length > 0) {
-    const { kept, suppressed } = filterFindings(rawFindings, ignore);
+    const { suppressed } = filterFindings(rawFindings, ignore);
 
     if (suppressed.length > 0) {
       process.stdout.write(
         `\n[ignore] suppressed ${suppressed.length} finding(s) via .fuselage-craft/ignore.md\n`,
       );
 
-      // Recompute error/warning counts from kept findings only.
-      effectiveLintErrors = 0;
-      effectiveLintWarnings = 0;
-      for (const f of kept) {
-        if (f.severity === 2) effectiveLintErrors++;
-        else effectiveLintWarnings++;
+      // Subtract only the suppressed findings. The counts also hold `unconfigured`
+      // errors for files outside cwd, which are not findings and must stay.
+      for (const f of suppressed) {
+        if (f.severity === 2) effectiveLintErrors--;
+        else effectiveLintWarnings--;
       }
     }
   }
