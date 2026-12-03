@@ -25,11 +25,12 @@ fuselage-resolve components
 fuselage-resolve inputs
 fuselage-resolve spacing      # spacing scale (x4, x8, …) when fuselage-tokens ships dist/spacing.json
 fuselage-resolve radius       # border-radius names when fuselage-tokens ships dist/border.json
+fuselage-resolve zindex       # stacking layer names, lowest first, when fuselage-tokens ships dist/zIndex.json (>=0.37)
 fuselage-resolve deprecated   # deprecated exports and deprecated component props, with replacements
 ```
 
 Token data is read from `@rocket.chat/fuselage-tokens`: root `*.mjs` / `*.js` files before
-0.34, `dist/*.json` from 0.34 on. `spacing` and `radius` return status `rule` (a text
+0.34, `dist/*.json` from 0.34 on. `spacing`, `radius` and `zindex` return status `rule` (a text
 description, the type gate is authoritative) when the installed tokens ship no data file for
 them.
 

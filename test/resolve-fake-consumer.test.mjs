@@ -68,6 +68,9 @@ _rocket_chat_fuselage_hooks.useNew();
     [{ component: 'Button', prop: 'primary', replacement: 'variant="primary"' }],
   );
 
+  // 1b. No fuselage-tokens with a zIndex file: a rule, never `unavailable`
+  assert.equal(run('zindex').categories.zindex.status, 'rule');
+
   // 2. Companion check reads fuselage's nested copy
   const companions = run('check-companions');
   assert.equal(companions.status, 'ok', `companion check: ${JSON.stringify(companions.missing)}`);

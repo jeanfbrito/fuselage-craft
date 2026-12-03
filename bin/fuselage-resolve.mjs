@@ -7,7 +7,7 @@
  *   node <repo>/bin/fuselage-resolve.mjs [category] [--json]
  *
  * Categories: colors, semantic, fontscale, breakpoints, spacing,
- *             elevation, radius, components, forms, inputs, hooks, all (default)
+ *             elevation, radius, zindex, components, forms, inputs, hooks, all (default)
  */
 
 // Call main() explicitly. The npm .bin is named `fuselage-resolve` (no .mjs),

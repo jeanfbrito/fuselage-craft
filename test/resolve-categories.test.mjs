@@ -41,4 +41,11 @@ for (const name of ['Box', 'Button']) {
   );
 }
 
+// zIndex layers are names only, lowest to highest (fuselage-tokens >=0.37).
+{
+  const { status, data } = all.categories.zindex;
+  assert.equal(status, 'ok', 'zindex must resolve from the fixture tokens');
+  assert.ok(data.length > 1 && data.every((n) => typeof n === 'string'), `zindex data: ${JSON.stringify(data)}`);
+}
+
 console.log('resolve-categories: all tests passed');

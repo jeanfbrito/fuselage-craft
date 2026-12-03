@@ -17,7 +17,7 @@
  *   node <repo>/bin/fuselage-resolve.mjs [category] [--json]
  *
  * Categories: colors, semantic, fontscale, breakpoints, spacing,
- *             elevation, radius, components, forms, inputs, hooks, all (default)
+ *             elevation, radius, zindex, components, forms, inputs, hooks, all (default)
  *
  * Exports: resolveCategory(category), resolveAll()
  */
@@ -1908,10 +1908,39 @@ export async function resolveCategory(category) {
         data: "The installed fuselage-tokens ships no border data file. Read the installed `borderRadius` prop type: older Fuselage accepts any CSS value (convention: 'none' | 'full' | x<N>); the type gate is authoritative.",
       };
     }
+    case 'zindex': {
+      // fuselage-tokens >=0.37 ships the stacking layers; listed lowest to highest.
+      const hit = await importPkgData('@rocket.chat/fuselage-tokens', ['dist/zIndex.json']);
+      if (hit && Object.keys(hit.value).length > 0) {
+        const data = Object.keys(hit.value).sort((a, b) => hit.value[a] - hit.value[b]);
+        return { status: 'ok', source: hit.source, data };
+      }
+      return {
+        status: 'rule',
+        data: 'The installed fuselage-tokens ships no zIndex data file (added in 0.37). Box `zIndex` takes any CSS value; there are no named stacking layers to use.',
+      };
+    }
     default:
       return { status: 'unavailable', reason: `Unknown category: ${category}`, data: [] };
   }
 }
+
+// The categories `all` resolves, in output order.
+const ALL_CATEGORIES = [
+  'colors',
+  'fontscale',
+  'breakpoints',
+  'semantic',
+  'theme-colors',
+  'components',
+  'inputs',
+  'forms',
+  'hooks',
+  'spacing',
+  'elevation',
+  'radius',
+  'zindex',
+];
 
 /**
  * Resolve all categories.
@@ -1922,23 +1951,8 @@ export async function resolveAll() {
   const versions = collectVersions();
   const installed = fuselageInstalled();
 
-  const categoryNames = [
-    'colors',
-    'fontscale',
-    'breakpoints',
-    'semantic',
-    'theme-colors',
-    'components',
-    'inputs',
-    'forms',
-    'hooks',
-    'spacing',
-    'elevation',
-    'radius',
-  ];
-
   const categories = {};
-  for (const cat of categoryNames) {
+  for (const cat of ALL_CATEGORIES) {
     categories[cat] = await resolveCategory(cat);
   }
 
@@ -2285,20 +2299,7 @@ export async function main() {
 
   const cats =
     nonFlagArgs.length === 0 || (nonFlagArgs.length === 1 && nonFlagArgs[0] === 'all')
-      ? [
-          'colors',
-          'fontscale',
-          'breakpoints',
-          'semantic',
-          'theme-colors',
-          'components',
-          'inputs',
-          'forms',
-          'hooks',
-          'spacing',
-          'elevation',
-          'radius',
-        ]
+      ? ALL_CATEGORIES
       : nonFlagArgs;
 
   for (const cat of cats) {
