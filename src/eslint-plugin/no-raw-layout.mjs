@@ -45,12 +45,15 @@ export default {
     const namespaces = new Set(); // `F` from `import * as F from '@rocket.chat/fuselage'`
 
     return {
-      ImportDeclaration(node) {
-        if (node.source.value !== FUSELAGE_MAIN) return;
-        for (const spec of node.specifiers) {
-          if (spec.type === 'ImportNamespaceSpecifier') namespaces.add(spec.local.name);
-          else if (spec.type === 'ImportSpecifier' && primitives.has(spec.imported.name)) {
-            localPrimitives.add(spec.local.name);
+      // Read every import first: an import below its first use is legal (hoisted).
+      Program(program) {
+        for (const node of program.body) {
+          if (node.type !== 'ImportDeclaration' || node.source.value !== FUSELAGE_MAIN) continue;
+          for (const spec of node.specifiers) {
+            if (spec.type === 'ImportNamespaceSpecifier') namespaces.add(spec.local.name);
+            else if (spec.type === 'ImportSpecifier' && primitives.has(spec.imported.name)) {
+              localPrimitives.add(spec.local.name);
+            }
           }
         }
       },

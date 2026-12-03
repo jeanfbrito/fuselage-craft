@@ -33,7 +33,7 @@ Flagship conformance command. Runs the mechanical gate, then a judgment pass. Re
 
 4. **Report.** Structured output in three sections:
 
-   - **Section A -- Drift (mechanical).** Every gate finding, grouped by rule. Each entry: `file:line`, rule name, offending code snippet. Errors and warnings separated.
+   - **Section A -- Drift (mechanical).** Every gate finding, grouped by rule. Each entry: `file:line`, rule name, offending code snippet. Errors and warnings separated. `no-raw-layout` is the exception: list it as a count per screen (the 10 highest), not per element. See Layout debt below.
    - **Section B -- Judgment findings.** Each finding: severity (`high` / `med` / `low`), description, file reference, and the correct Fuselage pattern to replace it.
    - **Section C -- Prioritized fix list.** Ordered by severity. For each item, include the appropriate command to hand off to: `migrate` for raw-CSS / literal-value blocks, `polish` for missing states and empty-state gaps, `harden` for a11y and edge cases, `adapt` for literal breakpoints or media queries.
 

@@ -4,7 +4,6 @@
  */
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
@@ -13,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
 
 const req = createRequire(resolve(repoRoot, 'package.json'));
-const { RuleTester } = req('eslint');
+const { RuleTester, ESLint } = req('eslint');
 const tseslint = req('typescript-eslint');
 
 import rule from '../src/eslint-plugin/no-raw-layout.mjs';
@@ -46,27 +45,30 @@ tester.run('no-raw-layout', rule, {
     { code: `import { Box as FBox } from '@rocket.chat/fuselage'; <FBox />;`, errors: [err('FBox')] },
     // Namespace import
     { code: `import * as F from '@rocket.chat/fuselage'; <F.Stack />;`, errors: [err('F.Stack')] },
+    // An import below its first use (imports are hoisted)
+    { code: `const A = () => <Box />; import { Box } from '@rocket.chat/fuselage';`, errors: [err('Box')] },
   ],
 });
 
 // ─── Scoping through the real gate config ─────────────────────────────────────
-// SettingsScreen.tsx (a screen) has 3 raw layout elements; its layout/ container has none.
+// SettingsScreen.tsx (a screen) has 3 raw layout elements; its layout/ container
+// has none; good.tsx is not a screen. Lint only: no tsc, no companion check.
 {
-  const run = (file) =>
-    spawnSync('node', [resolve(repoRoot, 'bin/fuselage-gate.mjs'), file], {
-      cwd: resolve(repoRoot, 'fixtures/consumer'),
-      encoding: 'utf8',
-    });
-  const screen = run('src/views/settings/SettingsScreen.tsx');
-  const hits = screen.stdout.split('\n').filter((l) => l.includes('[fuselage-craft-gate/no-raw-layout]'));
-  assert.equal(hits.length, 3, `screen: expected 3 no-raw-layout warnings, got:\n${screen.stdout}`);
-  assert.equal(screen.status, 0, 'no-raw-layout warns; it must not fail the gate');
-
-  const container = run('src/views/settings/layout/SettingsSection.tsx');
-  assert.ok(!container.stdout.includes('no-raw-layout'), `layout/ container must not be counted:\n${container.stdout}`);
-
-  const outside = run('src/good.tsx');
-  assert.ok(!outside.stdout.includes('no-raw-layout'), 'files outside views/screens/pages are not counted');
+  const fixture = resolve(repoRoot, 'fixtures/consumer');
+  const eslint = new ESLint({ overrideConfigFile: resolve(repoRoot, 'src/eslint.config.mjs'), cwd: fixture });
+  const files = {
+    screen: 'src/views/settings/SettingsScreen.tsx',
+    container: 'src/views/settings/layout/SettingsSection.tsx',
+    outside: 'src/good.tsx',
+  };
+  const results = await eslint.lintFiles(Object.values(files));
+  const count = (rel) =>
+    results
+      .find((r) => r.filePath === resolve(fixture, rel))
+      .messages.filter((m) => m.ruleId === 'fuselage-craft-gate/no-raw-layout' && m.severity === 1).length;
+  assert.equal(count(files.screen), 3, 'screen: 3 no-raw-layout warnings');
+  assert.equal(count(files.container), 0, 'layout/ container must not be counted');
+  assert.equal(count(files.outside), 0, 'files outside views/screens/pages are not counted');
 }
 
 console.log('no-raw-layout: all tests passed');
