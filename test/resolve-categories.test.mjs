@@ -12,6 +12,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -46,6 +47,9 @@ for (const name of ['Box', 'Button']) {
   const { status, data } = all.categories.zindex;
   assert.equal(status, 'ok', 'zindex must resolve from the fixture tokens');
   assert.ok(data.length > 1 && data.every((n) => typeof n === 'string'), `zindex data: ${JSON.stringify(data)}`);
+  const layers = JSON.parse(readFileSync(resolve(fixtureDir, 'node_modules/@rocket.chat/fuselage-tokens/dist/zIndex.json'), 'utf8'));
+  const levels = data.map((n) => layers[n]);
+  assert.ok(levels.every((v, i) => i === 0 || v > levels[i - 1]), `zindex must be lowest first: ${JSON.stringify(data)}`);
 }
 
 console.log('resolve-categories: all tests passed');

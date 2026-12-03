@@ -44,7 +44,8 @@ The target repo depends on Fuselage. Resolve against what is actually installed:
    - **≥2.0:** `Stack` takes a closed `is` (`section`, `ul`, `li`, `form`, `fieldset`, `span`), so
      a list, a form or a fieldset needs no `Box` wrapper. `Modal` renders its own `<form>`: pass
      `onSubmit` (and `formId` when a control outside points at it) and make the confirm button
-     `type='submit'`. Never wrap `Modal` or its content in a hand-made `<form>`.
+     `type='submit'`. Never wrap `Modal` or its content in a hand-made `<form>`, and inside it
+     never use `Stack is='form'`: a form inside a form is invalid HTML.
 2. **Resolve vocabulary live.** Never recall Fuselage names from memory. Run
    `fuselage-resolve <category>` (or `node <toolkit>/bin/fuselage-resolve.mjs <category>` from source)
    to get the current token / component / hook / fontScale names. Use ONLY what it returns.
