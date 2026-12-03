@@ -29,7 +29,7 @@ Write the inferred assumption set as a one-liner. If the *adapt target* (e.g. mo
 
 5. **usePrefersReducedMotion.** If the design has motion (e.g., slide-in, fade, spin), honor `usePrefersReducedMotion()` and skip or soften the animation. Respect user preferences.
 
-6. **Logical spacing.** Use `pi`, `pb`, `mi`, `mb` (inline and block) instead of `paddingLeft`, `marginRight`. This makes layouts RTL-safe automatically.
+6. **Logical spacing.** Use `paddingInline`, `paddingBlock`, `marginInline`, `marginBlock` (and their `*Start` / `*End` forms) instead of `paddingLeft`, `marginRight`. This makes layouts RTL-safe automatically. The short aliases (`pi`, `mb`, …) exist only before Fuselage 0.83.
 
 7. **Mobile vs desktop composition.** Sidebar menu becomes a hamburger menu on mobile (use `useBreakpoints()` to show/hide). List becomes a card grid on desktop. Confirm the layout shift with the design.
 

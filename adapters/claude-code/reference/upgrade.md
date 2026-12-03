@@ -41,20 +41,23 @@ target (inclusive). These are the MINOR versions that define the ladder steps. I
 line, minors carry breaking changes; patches within a minor are safe to skip.
 
 Note: Fuselage packages are NOT co-versioned. `@rocket.chat/fuselage-hooks`,
-`@rocket.chat/fuselage-tokens`, `@rocket.chat/css`, `@rocket.chat/icons`,
+`@rocket.chat/fuselage-tokens`, `@rocket.chat/css-in-js`, `@rocket.chat/icons`,
 `@rocket.chat/fuselage-toastbar`, and any other installed `@rocket.chat/fuselage*` or companion
 packages have independent version lines.
 
-**Do NOT use `peerDependencies` to pick companion versions.** Fuselage declares all companions
-as `"*"` — a wildcard that encodes no version contract whatsoever. Reading peerDeps from the
-registry will not tell you which companion version is compatible; it will only tell you "any
-version", which is wrong guidance.
+**Do NOT trust declared ranges alone to pick companion versions.** Before 1.0, Fuselage
+declares its `fuselage-hooks` and `icons` peers as `"*"` — a wildcard that encodes no version
+contract. From 1.0 it pins those peers to exact versions. Use them. `fuselage-tokens`,
+`css-in-js` and `memo` are regular dependencies with ranges, and a range can still resolve to a
+release that lacks a file the bundle loads: `fuselage@1.0.0` declares `fuselage-tokens@^0.36.0`,
+which resolves to a release without `dist/spacing.json`. `check-companions` (step 2a) is the
+check. The declared range is only the starting point.
 
 Instead, **co-bump all companions alongside core fuselage**: for each hop, set every companion
 to the version published contemporaneously with the target fuselage release (i.e. the latest
 stable of each companion at the time that fuselage version was released), or to the current
-latest stable if no contemporaneous pinning is available. The safest default is latest stable
-for all companions at the time of the bump.
+latest stable if no contemporaneous pinning is available. Latest stable is the default, and
+step 2a checks it.
 
 ## Adaptive stride loop
 
@@ -70,13 +73,13 @@ fuselage-resolve all --json > before.json
 ### 2. Bump
 
 Update `@rocket.chat/fuselage` in `package.json` to `current + stride`. Co-bump all companion
-packages (`@rocket.chat/fuselage-hooks`, `@rocket.chat/css`, `@rocket.chat/icons`,
+packages (`@rocket.chat/fuselage-hooks`, `@rocket.chat/css-in-js`, `@rocket.chat/icons`,
 `@rocket.chat/fuselage-tokens`, `@rocket.chat/fuselage-toastbar`, and any other
 `@rocket.chat/fuselage*` / companion in the project's dependencies) to versions published
-contemporaneously with the target, or to their current latest stable. **Do not read
-`peerDependencies` to pick companion versions — they are wildcards (`"*"`) and carry no version
-contract.** Treat npm/yarn peer-dependency install warnings as signal, not noise — they can
-indicate a genuine companion mismatch.
+contemporaneously with the target, or to their current latest stable. From 1.0, match the
+exact `fuselage-hooks` / `icons` versions that fuselage's `peerDependencies` name. Before 1.0,
+those peers are `"*"` and carry no version contract. Treat npm/yarn peer-dependency install
+warnings as signal, not noise — they can indicate a genuine companion mismatch.
 
 ```sh
 npm install
@@ -92,11 +95,18 @@ fuselage-resolve check-companions
 ```
 
 This reconciles the installed fuselage's companion imports against the installed companions'
-exports. If it reports any missing symbol (a symbol fuselage's own code imports from a
-companion that the companion's installed version does not export), **this hop is BLOCKED**:
-bump the named companion(s) to a version that exports the symbol, reinstall, and re-run
-`check-companions` until it exits zero before proceeding. A missing companion symbol causes a
-runtime crash that the type gate cannot see because consumers run with `skipLibCheck`.
+exports, and checks that every companion module file fuselage loads by subpath (for example
+`@rocket.chat/fuselage-tokens/dist/spacing.json`) exists. If it reports anything missing,
+**this hop is BLOCKED**: bump the named companion(s) to a version that exports the symbol or
+ships the file, reinstall, and re-run `check-companions` until it exits zero before proceeding.
+A missing companion symbol or file causes a load-time or runtime crash that the type gate cannot
+see because consumers run with `skipLibCheck`.
+
+If no stable companion release has the file, pin the companion with a package-manager override
+to the release fuselage was built with: the companion prerelease from the same build. To find it,
+compare `npm view @rocket.chat/<pkg>@<version> gitHead repository.url`. Record the override and its
+removal condition in the commit message. The fuselage 1.0.0 case and its override are in the
+toolkit's `docs/KNOWN_ISSUES.md`.
 
 ### 3. Snapshot vocabulary after the bump and diff
 
@@ -162,14 +172,17 @@ automatically on re-run.
    the "added" list with an overlapping role is a rename candidate. Confirm the shape against the
    new type before applying (the new Fuselage type is the authority, not the diff alone).
 
-2. **Changelog / changeset BREAKING prose.** Fetch the hop's changelog from GitHub for the
-   affected package:
+2. **Changelog / changeset BREAKING prose.** Find where the hop's release was built, then read
+   its changelog at that commit:
 
-   ```
-   https://raw.githubusercontent.com/RocketChat/fuselage/main/packages/<pkg>/CHANGELOG.md
+   ```sh
+   npm view @rocket.chat/<pkg>@<version> repository.url repository.directory gitHead
+   # → https://raw.githubusercontent.com/<owner>/<repo>/<gitHead>/<directory>/CHANGELOG.md
    ```
 
-   Read the entries covering the hop's version range. BREAKING sections state the intended
+   `fuselage`, `fuselage-forms` and `fuselage-hooks` moved from RocketChat/fuselage into the
+   RocketChat/Rocket.Chat monorepo (fuselage after 0.96.0); the old repo's changelog stops at
+   the move. Read the entries covering the hop's version range. BREAKING sections state the intended
    migration. There is no official codemod — apply the migration manually based on what the prose
    describes.
 
@@ -177,9 +190,17 @@ automatically on re-run.
    declaration is the ground truth. The expected prop name, its union, its required shape — satisfy
    it. Read the installed `.d.ts`; do not guess.
 
-4. **`@deprecated` hint, if present.** The JSDoc `@deprecated` tag is stripped at build and is
-   effectively absent from the shipped `.d.ts`. Treat it as opportunistic only: if it happens to
-   survive in the installed types, use it; never rely on it as the primary migration oracle.
+4. **`@deprecated` hint, if present.** Fuselage 0.78 stripped JSDoc from its shipped `.d.ts`;
+   1.0 keeps it, on exports and on props (the boolean `Button` / `IconButton` / `Menu` variants
+   name `variant=` / `size=` as the replacement). Deprecated props still typecheck; the lint gate warns on
+   them (`no-deprecated-fuselage-prop`) with the replacement the tag names. Apply it. Never rely
+   on the tag as the primary migration oracle for removals; the type gate is.
+
+5. **Styling-prop errors on ≥1.0 are not renames.** A type error for `margin*`, `width`,
+   `color`, `fontScale` or another Box styling prop on a non-`Box` component means the prop
+   moved to the layout, not to a new name. Move it to a wrapping `Box` / `Stack` (spacing between
+   siblings becomes the container's `gap`), or use a variation the component now declares (read
+   its props type). A `className` built with `css` goes through `useStyle`.
 
 ## What the gate cannot catch
 
@@ -190,7 +211,7 @@ Be explicit and honest here. The type gate turns GREEN and lint passes GREEN whe
 - A visual composition that was correct at the old version looks wrong at the new one.
 
 - **Cross-package runtime symbols.** Fuselage's own source code calls exports from companion
-  packages (`@rocket.chat/fuselage-hooks`, `@rocket.chat/css`, etc.). If the installed companion
+  packages (`@rocket.chat/fuselage-hooks`, `@rocket.chat/css-in-js`, etc.). If the installed companion
   is older than fuselage expects, a symbol fuselage calls may be missing — causing a runtime
   crash. The type gate is blind to this because consumers compile with `skipLibCheck`, so
   companion `.d.ts` files are not checked. `fuselage-resolve check-companions` catches the

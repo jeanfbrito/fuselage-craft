@@ -19,11 +19,19 @@ Fuselage vocabulary.
 
 ```sh
 fuselage-resolve all          # every category (components, tokens, hooks, forms, inputs...)
-fuselage-resolve semantic     # color tokens grouped by prop (color=, bg=, borderColor=)
+fuselage-resolve semantic     # color tokens grouped by prop (color=, backgroundColor=, borderColor=)
 fuselage-resolve theme-colors # semantic token names resolved to their light/dark hex values
 fuselage-resolve components
 fuselage-resolve inputs
+fuselage-resolve spacing      # spacing scale (x4, x8, …) when fuselage-tokens ships dist/spacing.json
+fuselage-resolve radius       # border-radius names when fuselage-tokens ships dist/border.json
+fuselage-resolve deprecated   # deprecated exports and deprecated component props, with replacements
 ```
+
+Token data is read from `@rocket.chat/fuselage-tokens`: root `*.mjs` / `*.js` files before
+0.34, `dist/*.json` from 0.34 on. `spacing` and `radius` return status `rule` (a text
+description, the type gate is authoritative) when the installed tokens ship no data file for
+them.
 
 ### `theme-colors`
 
@@ -63,20 +71,30 @@ fuselage-resolve semantic components hooks
 
 Reconciles the installed `@rocket.chat/fuselage`'s companion imports against the installed
 companions' exported symbols. Specifically: it reads what fuselage's own source imports from
-each companion package (`@rocket.chat/fuselage-hooks`, `@rocket.chat/css`,
+each companion package (`@rocket.chat/fuselage-hooks`, `@rocket.chat/css-in-js`,
 `@rocket.chat/icons`, `@rocket.chat/fuselage-tokens`, etc.), and verifies those symbols are
 present in the companion's installed `.d.ts`. Any symbol fuselage imports but the companion
 does not export is reported as a missing symbol and the command exits nonzero.
+
+It also checks every companion **module file** fuselage loads by subpath (for example
+`@rocket.chat/fuselage-tokens/dist/spacing.json`). It resolves each one from fuselage's own
+directory; when the companion is installed but the file is not, the file is reported as a
+missing symbol (`… does not export 'dist/spacing.json'`). This is how a fuselage release paired
+with a fuselage-tokens release that lacks a data file shows up (see
+[KNOWN_ISSUES.md](KNOWN_ISSUES.md)). A companion that is not installed at all is skipped, not
+reported.
 
 This matters because consumers compile with `skipLibCheck`, so companion type files are not
 checked during `tsc --noEmit` — a stale companion can export nothing of what fuselage calls and
 the type gate stays green right up until runtime crashes. `check-companions` catches the
 statically-visible cases before the app runs.
 
-Note: `peerDependencies` cannot be used to select companion versions — fuselage declares all
-companions as `"*"` (wildcard), which encodes no version contract. Version selection must be
-done by co-bumping companions to releases published contemporaneously with the target fuselage
-version.
+Note: declared versions alone do not select compatible companions. Before 1.0, fuselage
+declares its `fuselage-hooks` / `icons` peers as `"*"` (wildcard), which encodes no version
+contract; from 1.0 it pins them exactly. Its `fuselage-tokens` / `css-in-js` / `memo`
+dependencies are ranges, and a range can resolve to a release that lacks a file fuselage loads.
+Co-bump companions to releases published contemporaneously with the target fuselage version,
+then let this command confirm the result.
 
 ```sh
 fuselage-resolve check-companions
@@ -153,9 +171,11 @@ node /path/to/fuselage-craft/src/typecheck.mjs -p tsconfig.app.json
 ```
 
 **Prop forms:** Box `color=` takes the text token **without** the `font-` prefix
-(`color='default'`, `'hint'`, `'danger'`); `borderColor=` prepends `stroke-`; `bg=` prepends
-`surface-` but also accepts the full `surface-*` name. The resolver lists canonical names
-(e.g. `font-default`); the `valid-color-token` rule enforces the correct prop form.
+(`color='default'`, `'hint'`, `'danger'`); `borderColor=` prepends `stroke-`;
+`backgroundColor=` prepends `surface-` but also accepts the full `surface-*` name. The `bg=`
+alias of `backgroundColor=` exists only before Fuselage 0.83 (the rule still checks it there).
+The resolver lists canonical names (e.g. `font-default`); the `valid-color-token` rule enforces
+the correct prop form.
 
 ## Running from source
 

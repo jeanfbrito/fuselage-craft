@@ -13,7 +13,7 @@ UX design review via heuristics. Does not write code or run the gate. Produce fi
 
 2. **Cognitive load.** Is the page overwhelming? Too many options, too much text, confusing grouping? Suggest consolidation, progressive disclosure via Tabs or Modal, or clearer affordances via icon + label on Buttons.
 
-3. **Information architecture.** Can a user understand what to do first? Is the call-to-action clear? Use Fuselage components to re-order: primary `<Button primary>` at eye level, secondary actions smaller or in a Sidebar menu, less common options in an overflow menu.
+3. **Information architecture.** Can a user understand what to do first? Is the call-to-action clear? Use Fuselage components to re-order: the primary `<Button variant='primary'>` at eye level, secondary actions smaller or in a Sidebar menu, less common options in an overflow menu.
 
 4. **Affordances.** Do interactive elements look clickable? Are disabled states visually different (use `<Button disabled>`; gray, not color-only)? Do inputs have clear labels (`FieldLabel`) and hints (`FieldHint`)?
 

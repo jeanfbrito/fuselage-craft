@@ -16,7 +16,7 @@ Flagship conformance command. Runs the mechanical gate, then a judgment pass. Re
    ```
    This writes `.fuselage-craft/audit/<iso>.json` with lint findings and rule counts. Capture the gate output. The gate output enumerates every rule finding by name — do not re-list rule IDs here; group what it reports into two kinds of check:
 
-   - **Lint drift** — everything the lint rules catch: literal design values (color, dimension, shadow), inputs not wrapped in `Field`, raw styled DOM standing in for a Fuselage component, deprecated exports, and any other rule the gate ran.
+   - **Lint drift** — everything the lint rules catch: literal design values (color, dimension, shadow), inputs not wrapped in `Field`, raw styled DOM standing in for a Fuselage component, deprecated exports and props, and any other rule the gate ran.
    - **Type drift** — everything `tsc --noEmit` catches against the installed Fuselage types: invalid prop values, nonexistent components, token names not in the installed type, and any other JSX prop that fails the installed type contract.
 
    After the gate runs, **read the snapshot** from `.fuselage-craft/audit/<iso>.json`. Extract `lintRulesCount` to compute the rubric score (see Section below).
@@ -29,7 +29,7 @@ Flagship conformance command. Runs the mechanical gate, then a judgment pass. Re
    - **Missing states.** Loading path lacks `Throbber`; error path lacks `Callout` or `FieldError`; empty path has no empty-state treatment.
    - **A11y gaps beyond Field.** Interactive elements missing accessible labels, focus management absent from modals or overlays, non-descriptive link/button text.
    - **Repeated composition.** The same multi-component pattern appears 3+ times and should be extracted into one shared component.
-   - **Multiple primary actions.** More than one `<Button primary>` in the same view or modal, creating competing calls to action.
+   - **Multiple primary actions.** More than one primary `Button` (`variant='primary'`, or the boolean `primary` prop) in the same view or modal, creating competing calls to action.
 
 4. **Report.** Structured output in three sections:
 
@@ -53,7 +53,7 @@ A structured conformance report (Sections A, B, C) plus the conformance summary 
 
 Audit IS the mechanical gate pass. Step 2 runs `run-gate.mjs` as its primary instrument. There is no separate "close with gate" step: the gate output becomes Section A of the report, and the exit code (nonzero on lint errors or tsc failure) is the conformance verdict. Audit makes no edits; it does not need to re-run the gate at the end.
 
-**Remember:** the gate is blind to component CHOICE — it proves existence + no literals, not "is this the API Fuselage wants now." So additionally: run `fuselage-resolve deprecated` (lists deprecated exports with their replacements; the `no-deprecated-fuselage-export` rule also flags these via fuselage-gate), and for anything ambiguous about preferred component or variant, defer to the installed Fuselage's Storybook + docs rather than guessing.
+**Remember:** the gate is blind to component CHOICE — it proves existence + no literals, not "is this the API Fuselage wants now." So additionally: run `fuselage-resolve deprecated` (lists deprecated exports and props with their replacements; the `no-deprecated-fuselage-export` and `no-deprecated-fuselage-prop` rules also flag these via fuselage-gate), and for anything ambiguous about preferred component or variant, defer to the installed Fuselage's Storybook + docs rather than guessing.
 
 ## Fuselage specifics
 
@@ -74,7 +74,7 @@ Density makes scores comparable across targets of any size — thresholds live o
 **Dimensions:**
 
 1. **Literal density** — `fuselage-craft-gate/no-raw-color` + `fuselage-craft-gate/no-literal-dimension` + `fuselage-craft-gate/no-literal-shadow` + `fuselage-craft-gate/no-literal-media-query`
-2. **Deprecated API** — `fuselage-craft-gate/no-deprecated-fuselage-export` + `fuselage-craft-gate/prefer-button` + `fuselage-craft-gate/prefer-box`
+2. **Deprecated API** — `fuselage-craft-gate/no-deprecated-fuselage-export` + `fuselage-craft-gate/no-deprecated-fuselage-prop` + `fuselage-craft-gate/prefer-button` + `fuselage-craft-gate/prefer-box`
 3. **Compositional completeness** — `fuselage-craft-gate/require-field-wrapper` + `fuselage-craft-gate/valid-color-token`
 4. **Companion coverage** — `companions.missing.length` from the snapshot
 

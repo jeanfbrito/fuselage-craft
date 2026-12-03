@@ -12,7 +12,7 @@ Production-readiness. Cover edge cases, i18n, RTL, error paths, all through Fuse
 
 2. **Internationalization.** No concatenated strings. Use proper i18n keys. Numbers, dates, currency: use `Intl` or the app's i18n library. No hardcoded locale assumptions. Test with RTL locale (Arabic, Hebrew) to catch right-to-left regressions.
 
-3. **Logical spacing (RTL-safe).** Use `pi` (padding-inline-start), `pb` (padding-block-start), `mi` (margin-inline-start), `mb` (margin-block-start). Never `paddingLeft`, `marginRight`, or literal left/right. The layout flips automatically in RTL.
+3. **Logical spacing (RTL-safe).** Use `paddingInline` / `paddingInlineStart` / `paddingInlineEnd`, `paddingBlock` / `paddingBlockStart` / `paddingBlockEnd`, and the same `margin*` forms. Never `paddingLeft`, `marginRight`, or literal left/right. On Fuselage ≥1.0 these go on a `Box` (or become a container's `gap`), not on other components. The layout flips automatically in RTL.
 
 4. **Performance resilience.** Event listeners (incl. `window`/`document`) cleaned up in `useEffect` return. Long-running operations (fetch, debounce, intervals) accept `AbortSignal` and abort on unmount. Rapid user input debounced (search field) or throttled (scroll/resize handlers). Optimistic updates have an explicit rollback path on failure. Concurrent submits prevented (button disabled while pending, or idempotent backend keys).
 

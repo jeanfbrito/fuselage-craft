@@ -31,7 +31,16 @@ with its own tokens and components).
 The target repo depends on Fuselage. Resolve against what is actually installed:
 
 1. **Pin the version.** At session start, read the consumer's `package.json` + lockfile
-   for `@rocket.chat/fuselage*`. All reasoning is pinned to THAT version. State it.
+   for `@rocket.chat/fuselage*`. All reasoning is pinned to THAT version. State it. Three
+   releases changed what valid styling code looks like, so place the pinned version against them:
+   - **<0.83:** `Box` also accepts short aliases (`bg`, `p`, `m`, `pi`, `mb`, `w`, `h`, …).
+     Generate the full names anyway (`backgroundColor`, `padding`, `margin`, `paddingInline`,
+     `marginBlock`, `width`, `height`): they work on every version.
+   - **≥0.83:** the short aliases are gone. Only full names typecheck.
+   - **≥1.0:** only `Box` (plus the `Flex*`, `Margins` and `Scrollable` wrappers) takes Box
+     styling props. Every other component takes its DOM/ARIA attributes plus the variations it
+     declares (`Button` `variant=` / `size=`, `Tile` `flush`, `Divider` `flush`, …), a string-only
+     `className`, and no free `is`.
 2. **Resolve vocabulary live.** Never recall Fuselage names from memory. Run
    `fuselage-resolve <category>` (or `node <toolkit>/bin/fuselage-resolve.mjs <category>` from source)
    to get the current token / component / hook / fontScale names. Use ONLY what it returns.
@@ -40,8 +49,10 @@ The target repo depends on Fuselage. Resolve against what is actually installed:
    from `node_modules/@rocket.chat/fuselage*` (types, token JSON, exports), or the
    workspace package if in-monorepo. Read on demand; never persist a derived copy.
 4. **Prefer the type definitions.** The shipped `.d.ts` are the API contract: the Box
-   `color=` / `bg=` / `fontScale=` / `elevation=` unions, the Button boolean variants,
-   the form components, the hooks. Read the types, not your memory.
+   `color=` / `backgroundColor=` / `fontScale=` / `elevation=` unions, each component's
+   declared props and variations, the form components, the hooks. A prop marked `@deprecated`
+   in the types (for example the boolean `Button` variants on ≥1.0) still typechecks. Use the
+   replacement its JSDoc names. Read the types, not your memory.
 5. **Prefer stories for idiom.** `*.stories.tsx` show blessed composition. Match them.
 
 ## Output contract (every command obeys)
@@ -49,12 +60,24 @@ The target repo depends on Fuselage. Resolve against what is actually installed:
 Generated or modified product code MUST:
 
 - **Carry no literal design values.** No hex, no px spacing, no font-size/weight, no
-  `box-shadow`. Use token-name references: `color='default'`, `bg='surface-tint'` (or bare `bg='tint'`),
-  `p='x16'`, `fontScale='h3'`, `elevation='2'`, `borderRadius='large'`. The value resolves
-  inside Fuselage at runtime via `--rcx-*` custom properties. Important: the Box `color=` prop takes the text token WITHOUT the `font-` prefix (pass the BARE semantic name like `'default'`, `'hint'`, `'danger'`); `borderColor=` prepends `stroke-`; `bg=` prepends `surface-` but also accepts the full `surface-*` name. Resolve live names with `fuselage-resolve semantic`.
+  `box-shadow`. Use token-name references: `color='default'`, `backgroundColor='surface-tint'`
+  (or bare `'tint'`), `padding='x16'`, `fontScale='h3'`, `elevation='2'`, `borderRadius='large'`.
+  The value resolves inside Fuselage at runtime via `--rcx-*` custom properties. Important: the
+  Box `color=` prop takes the text token WITHOUT the `font-` prefix (pass the BARE semantic
+  name like `'default'`, `'hint'`, `'danger'`); `borderColor=` prepends `stroke-`;
+  `backgroundColor=` prepends `surface-` but also accepts the full `surface-*` name. Resolve
+  live names with `fuselage-resolve semantic`, and the spacing and radius scales with
+  `fuselage-resolve spacing` / `radius`.
 - **Reach for the component first.** Fuselage component → then `Box` with semantic props
   → never raw styled DOM. Never hand-roll a Button, Modal, input label, or error that
-  Fuselage ships (`<Button primary>`, not a styled `<button>`).
+  Fuselage ships (`<Button variant='primary'>`, not a styled `<button>`). Before 0.85, the
+  variant is the boolean `<Button primary>`.
+- **Style only `Box`. Compose everything else.** To space, size or color another component,
+  place it in a `Box` (or, on ≥1.0, a `Stack`) and let the container's `gap` lay it out, or
+  use a variation the component declares. Set text with `Text` (≥1.0) or a `Box` with
+  `fontScale=`. A `css` style becomes a class through `useStyle` (≥1.0), because `className`
+  takes strings only. Older versions accept styling props on components, but this
+  composition is still the idiom and survives the upgrade.
 - **Use the a11y wrappers.** Inputs go inside `Field` / `FieldLabel` / `FieldRow` /
   `FieldError` (`@rocket.chat/fuselage-forms`). Never hand-wire a label to an input.
 - **Drive responsiveness with hooks.** `useBreakpoints`, `useMediaQuery`,
@@ -70,8 +93,9 @@ Conformance against Fuselage is largely OBJECTIVE. Two gates, both run against t
 installed package, not a copy:
 
 - **Type gate (authoritative).** Emitted JSX must typecheck against the installed Fuselage
-  types (`tsc` / LSP). `fontScale='h9'`, `<Button variant="primary">`, a nonexistent
-  component: all become type errors. Drift is impossible if it typechecks.
+  types (`tsc` / LSP). `fontScale='h9'`, a removed alias such as `p='x16'` (≥0.83), `margin=`
+  on a `Button` (≥1.0), a nonexistent component: all become type errors. Drift is impossible
+  if it typechecks.
 - **Lint gate.** What types can't see: `no raw hex`, `no literal px spacing`,
   `prefer <Box> over styled <div>`, `require Field wrapper around inputs`,
   `no color-only state`. An ESLint rule pack (extends the repo's existing eslint +
@@ -84,21 +108,29 @@ any drift found.
 that no literal values were used, but it cannot prove the _preferred_, non-deprecated component
 was chosen. For component-choice and deprecation questions, consult the installed Fuselage's
 **Storybook and docs** as the source of truth, and run `fuselage-resolve deprecated` (lists
-deprecated exports with their replacements).
+deprecated exports and deprecated component props with their replacements). The lint gate
+warns on both (`no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`).
+
+The **companion gate** runs with them: it checks that the installed `fuselage-hooks`,
+`fuselage-tokens` and other companions export every symbol and data file the installed
+Fuselage loads. A failure there means the app will not start, even with green types.
 
 ## Laws (the bans)
 
 | Forbidden                                                                                   | Use instead                                                             |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Literal hex / rgb in product code                                                           | `color=` / `bg=` semantic token name                                    |
-| Literal px spacing / margin / padding                                                       | `p` / `m` / `pi` / `pb` on the `x*` scale                               |
+| Literal hex / rgb in product code                                                           | `color=` / `backgroundColor=` semantic token name                       |
+| Literal px spacing / margin / padding                                                       | `padding` / `margin` / `paddingInline` / `marginBlock` / `gap` on the `x*` scale |
+| Short styling aliases (`bg`, `p`, `m`, `pi`, `mb`, `w`, `h`, …) _(type gate, ≥0.83)_        | the full prop name (`backgroundColor`, `padding`, …)                    |
 | `font-size` / `font-weight` / `line-height`                                                 | `fontScale=` name                                                       |
 | Literal `box-shadow`                                                                        | `elevation=` name                                                       |
 | Literal `border-radius` px                                                                  | `borderRadius=` scale name                                              |
-| Hand-rolled `<button>` / styled `<div>` button                                              | `<Button primary\|secondary\|danger\|...>`                              |
+| Hand-rolled `<button>` / styled `<div>` button                                              | `<Button variant='primary'\|'secondary'\|'danger'\|...>`                |
+| Box styling props, free `is`, or a `css` / array `className` on a non-`Box` component _(type gate, ≥1.0)_ | a `Box` / `Stack` wrapper with `gap`, the component's own variation, `useStyle` for a class |
+| Deprecated prop (e.g. boolean `<Button primary>` on ≥1.0)                                    | the replacement its `@deprecated` JSDoc names (`variant=`, `size=`)     |
 | Hand-wired `<label>` + `<input>`                                                            | `<Field>` + `<FieldLabel>` + `<FieldRow>`                               |
 | Literal media query / breakpoint px                                                         | `useBreakpoints` / `useMediaQuery`                                      |
-| Deprecated Fuselage export (e.g. `*Legacy` when the base exists)                            | the current base component (check the Fuselage Storybook/docs)          |
+| Deprecated Fuselage export (e.g. `*Legacy` when the base exists, or marked `@deprecated`)   | the current base component (check the Fuselage Storybook/docs)          |
 | Component/prop not in the installed types                                                   | nothing - see "When the system lacks it"                                |
 | State conveyed by color alone                                                               | color + weight / icon / text                                            |
 | Token that typechecks but is semantically wrong (e.g. `status-background-*` as a solid dot) | consult [`reference/semantics.md`](reference/semantics.md) intent table |

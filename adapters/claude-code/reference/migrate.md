@@ -24,16 +24,16 @@ Convert legacy or non-Fuselage UI into Fuselage components and token references.
    | Legacy construct | Fuselage replacement | Mapped by |
    |---|---|---|
    | Raw element | Fuselage component or Box | Role/function |
-   | Primary action | `<Button primary>` | It IS the primary action |
-   | Destructive action | `<Button danger>` | It IS destructive |
+   | Primary action | `<Button variant='primary'>` (boolean `primary` before 0.85) | It IS the primary action |
+   | Destructive action | `<Button variant='danger'>` (boolean `danger` before 0.85) | It IS destructive |
    | Field layout | Field + FieldLabel + FieldRow + FieldError | Form field role |
-   | Spacing | `p=` / `m=` on x* scale | Layout intent |
+   | Spacing | `padding=` / `margin=` on a `Box`, or a container's `gap=`, on the x* scale | Layout intent |
    | Text style | `fontScale=` | Typographic role |
-   | Color | `color=` bare font name (e.g. `default`, `danger`) / `bg=` surface name (e.g. `surface-tint` or bare `tint`) / `borderColor=` bare stroke name (e.g. `error`, `light`); resolve live via `resolve.mjs semantic` | Color role, not hex match |
+   | Color | `color=` bare font name (e.g. `default`, `danger`) / `backgroundColor=` surface name (e.g. `surface-tint` or bare `tint`) / `borderColor=` bare stroke name (e.g. `error`, `light`); resolve live via `resolve.mjs semantic` | Color role, not hex match |
    | Shadow | `elevation=` | Depth role |
    | Media query | `useBreakpoints` or `useMediaQuery` | Responsive intent |
 
-   THE CARDINAL RULE: a legacy `#156FF5` primary button becomes `<Button primary>` because it IS the primary action, not because some token resolves to that hex. Never reverse-engineer a token from a color value. If the role is ambiguous, STOP and ask the user.
+   THE CARDINAL RULE: a legacy `#156FF5` primary button becomes `<Button variant='primary'>` because it IS the primary action, not because some token resolves to that hex. Never reverse-engineer a token from a color value. If the role is ambiguous, STOP and ask the user.
 
 4. **Rewrite incrementally.** One component or block at a time. Preserve all behavior, event handlers, and prop interfaces. Prefer the named Fuselage component; fall back to Box with semantic props; never use raw styled DOM elements.
 

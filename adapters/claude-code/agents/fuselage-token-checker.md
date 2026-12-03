@@ -1,6 +1,6 @@
 ---
 name: fuselage-token-checker
-description: Read-only check of changed `.tsx` files in a project consuming `@rocket.chat/fuselage`. Validates color/spacing/typography prop usage (Box `color`, `bg`, `p*`/`m*`, `fontScale`, etc.) against the installed Fuselage types/tokens, flags raw hex/px literals and prefixed-vs-bare token mistakes. Dispatch after any Fuselage UI edit.
+description: Read-only check of changed `.tsx` files in a project consuming `@rocket.chat/fuselage`. Validates color/spacing/typography prop usage (Box `color`, `backgroundColor`, `padding*`/`margin*`/`gap`, `fontScale`, etc.) against the installed Fuselage types/tokens, flags raw hex/px literals and prefixed-vs-bare token mistakes. Dispatch after any Fuselage UI edit.
 model: haiku
 tools: Read, Grep, Glob, Bash
 ---
@@ -45,17 +45,23 @@ stale.
      `node_modules` read — since the raw-read fallback is weaker (no type
      gate, no lint gate).
 3. **Extract Fuselage prop usages** from the changed files: `Box`/Fuselage
-   component props for color (`color=`, `bg=`, `borderColor=`), spacing
-   (`p*`, `m*`, `pi`, `pb`, etc. on the `x*` scale), typography
+   component props for color (`color=`, `backgroundColor=`, `borderColor=`),
+   spacing (`padding*`, `margin*`, `gap` on the `x*` scale), typography
    (`fontScale=`), elevation (`elevation=`), radius (`borderRadius=`).
+   Before Fuselage 0.83 also extract the short aliases (`bg=`, `p*`, `m*`).
+   Note the installed Fuselage version: from 0.83 the short aliases do not
+   exist, and from 1.0 only `Box` (plus the `Flex*`, `Margins`, `Scrollable`
+   wrappers) takes these styling props. Report either case as
+   `invalid (not in installed types)` and cite the type gate.
 4. **Check each usage against the resolved vocabulary**:
    - Token name must exist in the resolved set for its category.
    - **Prefix correctness** — this repo's transform prepends a group prefix
      that must NOT appear in the literal prop value: `color=` takes the bare
      semantic name (e.g. `'default'`, `'hint'`, `'danger'` — NOT
      `'font-default'`), `borderColor=` takes the bare name (the `stroke-`
-     prefix is applied for you), `bg=` accepts either the bare name (prefix
-     applied) or the full `surface-*` name. Verify against what the resolver
+     prefix is applied for you), `backgroundColor=` (and the pre-0.83 `bg=`)
+     accepts either the bare name (prefix applied) or the full `surface-*`
+     name. Verify against what the resolver
      actually returns for that category, not this description — the
      resolver output is authoritative.
    - Flag any raw hex (`#fff`, `#ffffff`), `rgb(...)`/`rgba(...)`, or literal
@@ -70,7 +76,8 @@ stale.
 | ---------- | --------- | ------- | ---------- |
 
 Verdict is one of: `valid`, `invalid (not in resolved set)`,
-`invalid (wrong prefix)`, `raw literal (no token)`. Every row must cite the
+`invalid (wrong prefix)`, `invalid (not in installed types)`,
+`raw literal (no token)`. Every row must cite the
 resolver/gate output that grounds the verdict — don't assert a token is
 invalid without having checked it against the live resolve/gate output.
 

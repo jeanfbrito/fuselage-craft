@@ -25,7 +25,7 @@ Compose the tree only after the discovery answers are in.
 
 2. **Choose Fuselage components.** For each role in the tree, pick the right Fuselage component or Box with semantic props. Button for actions, Field/FieldLabel/FieldRow for inputs, Callout for messages, Tabs for navigation, Modal for overlays, Table for data, Avatar for identity, Tile for cards.
 
-3. **Token and prop plan.** For each component, decide the token names: color scheme (`color=` bare text token, `borderColor=` bare stroke token, `bg=` full `surface-*` name or bare — resolve real names with `fuselage-resolve semantic`). Spacing rhythm (padding/margin on x* scale, resolve with `fuselage-resolve spacing`). Type hierarchy (`fuselage-resolve fontscale`). Elevation (depth via `elevation=`, resolve with `fuselage-resolve elevation`). BorderRadius (resolve with `fuselage-resolve radius`).
+3. **Token and prop plan.** For each component, decide the token names: color scheme (`color=` bare text token, `borderColor=` bare stroke token, `backgroundColor=` full `surface-*` name or bare — resolve real names with `fuselage-resolve semantic`). Spacing rhythm (padding/margin/gap on x* scale, resolve with `fuselage-resolve spacing`); plan spacing between siblings as a container's `gap`, because on Fuselage ≥1.0 only `Box` takes styling props. Type hierarchy (`fuselage-resolve fontscale`). Elevation (depth via `elevation=`, resolve with `fuselage-resolve elevation`). BorderRadius (resolve with `fuselage-resolve radius`).
 
 4. **State coverage.** List all states the feature must support: loading (via `Throbber` or Button `loading`), empty (custom empty state with `Callout` or icon), error (via `Callout` or `FieldError`), disabled (via component prop), success (via `Callout type='success'` or check icon). Do not leave any state blank.
 
@@ -37,31 +37,39 @@ Compose the tree only after the discovery answers are in.
 
 ## Output
 
-A clear composition plan in text or diagrams. Example (illustrative — resolve real names live):
+A clear composition plan in text or diagrams. Example (illustrative, written against Fuselage
+1.0). Resolve real names live. Before 1.0, use a flex `Box` for `Stack`. Before 0.85, use the
+boolean `primary` / `secondary` Button props:
 
 ```
 <Modal>
-  <Box p='x16' bg='surface-light'>
-    <Box fontScale='h2' mb='x16'>Create User</Box>
-    <Field>
-      <FieldLabel>Name</FieldLabel>
-      <FieldRow>
-        <Input placeholder='John Doe' />
-      </FieldRow>
-      <FieldHint>Full name or alias</FieldHint>
-    </Field>
-    <Field>
-      <FieldLabel>Email</FieldLabel>
-      <FieldRow>
-        <Input type='email' />
-      </FieldRow>
-      <FieldError>Invalid email (if error state)</FieldError>
-    </Field>
-    <Box display='flex' mi='x0' gap='x8' mt='x24'>
-      <Button primary>Save</Button>
-      <Button secondary>Cancel</Button>
-    </Box>
-  </Box>
+  <ModalHeader>
+    <ModalTitle>Create User</ModalTitle>
+  </ModalHeader>
+  <ModalContent>
+    <Stack direction='column' gap='x16'>
+      <Field>
+        <FieldLabel>Name</FieldLabel>
+        <FieldRow>
+          <TextInput placeholder='John Doe' />
+        </FieldRow>
+        <FieldHint>Full name or alias</FieldHint>
+      </Field>
+      <Field>
+        <FieldLabel>Email</FieldLabel>
+        <FieldRow>
+          <EmailInput />
+        </FieldRow>
+        <FieldError>Invalid email (if error state)</FieldError>
+      </Field>
+    </Stack>
+  </ModalContent>
+  <ModalFooter>
+    <ButtonGroup align='end'>
+      <Button variant='secondary'>Cancel</Button>
+      <Button variant='primary'>Save</Button>
+    </ButtonGroup>
+  </ModalFooter>
 </Modal>
 ```
 

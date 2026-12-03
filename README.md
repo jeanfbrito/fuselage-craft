@@ -33,7 +33,7 @@ How that holds up in practice — three live mechanisms, all reading the install
 3. **The lint gate kills literals.** Raw hex, px, shadows, and hand-rolled inputs are banned
    by value-free rules.
 
-So product code references token names (`color='default'`, `p='x16'`, `<Button primary>`), the
+So product code references token names (`color='default'`, `padding='x16'`, `<Button variant='primary'>`), the
 value resolves inside Fuselage at runtime, and a token change propagates everywhere with no
 consumer edit.
 
@@ -83,15 +83,18 @@ real component first:
 
 | Forbidden | Use instead |
 |---|---|
-| Literal hex / rgb | `color=` / `bg=` semantic token name |
-| Literal px spacing / margin / padding | `p` / `m` / `pi` / `pb` on the `x*` scale |
+| Literal hex / rgb | `color=` / `backgroundColor=` semantic token name |
+| Literal px spacing / margin / padding | `padding` / `margin` / `paddingInline` / `marginBlock` / `gap` on the `x*` scale |
+| Short styling aliases (`bg`, `p`, `m`, …) _(type gate, ≥0.83)_ | the full prop name |
 | `font-size` / `font-weight` / `line-height` | `fontScale=` name |
 | Literal `box-shadow` | `elevation=` name |
 | Literal `border-radius` px | `borderRadius=` scale name |
-| Hand-rolled `<button>` / `<a>`-as-button / styled `<div>` button | `<Button primary\|secondary\|danger>` |
+| Hand-rolled `<button>` / `<a>`-as-button / styled `<div>` button | `<Button variant='primary'\|'secondary'\|'danger'>` |
+| Box styling props on a non-`Box` component _(type gate, ≥1.0)_ | a `Box` / `Stack` wrapper with `gap`, or the component's own variation |
+| Deprecated prop (e.g. boolean `<Button primary>` on ≥1.0) | the replacement its `@deprecated` JSDoc names |
 | Hand-wired `<label>` + `<input>` | `<Field>` + `<FieldLabel>` + `<FieldRow>` |
 | Literal media query / breakpoint px | `useBreakpoints` / `useMediaQuery` |
-| Deprecated Fuselage export (e.g. `*Legacy` when the base exists) | the current base component (check the Fuselage Storybook/docs) |
+| Deprecated Fuselage export (e.g. `*Legacy` when the base exists, or marked `@deprecated`) | the current base component (check the Fuselage Storybook/docs) |
 | Component / prop not in the installed types | surface as a Fuselage extension, don't hand-roll |
 | State conveyed by color alone | color + weight / icon / text |
 
