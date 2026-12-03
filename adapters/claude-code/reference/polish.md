@@ -37,7 +37,7 @@ Hygiene gate runs via the existing lint pass — if your IDE-on-save adds debug 
 
 1. **States.** For every interactive element, add: loading state (`Button loading` or `Throbber`); empty state with contextual copy; error state (`Callout` or `FieldError` for inputs); disabled state; hover and focus-visible. Nothing should disappear or become broken when in a non-happy-path state.
 
-2. **Spacing rhythm.** Walk the layout and verify all padding, margin, gap use the `x*` scale — resolve the real scale live with `fuselage-resolve spacing` (illustrative only: `x16`). Tighten any jagged gaps. Use logical props: `paddingInline`, `paddingBlock`, `marginInline`, `marginBlock` and their `*Start` / `*End` forms (never left/right/top/bottom). No literal px anywhere.
+2. **Spacing rhythm.** Walk the layout and verify all padding, margin, gap use the `x*` scale — resolve the real scale live with `fuselage-resolve spacing` (illustrative only: `x16`). Tighten any jagged gaps. Use logical props: `paddingInline`, `paddingBlock`, `marginInline`, `marginBlock` and their `*Start` / `*End` forms (never left/right/top/bottom). No literal px anywhere. Space comes from the container: a `Stack` `gap`, or the padding a surface already has (`ModalContent` and the like). Remove a wrapper that only adds a margin or a padding, and do not add padding inside a surface that has its own. `Text` ignores `Margins`. Space it with the container's `gap`.
 
 3. **Type hierarchy.** Check `fontScale=` names match weight and context: h1/h2/h3 for headers, p1/p2 for body, micro for footnotes. Use the Fuselage stories to confirm the idiom.
 
@@ -45,7 +45,7 @@ Hygiene gate runs via the existing lint pass — if your IDE-on-save adds debug 
 
 5. **Icon and color pairing.** If color conveys state (danger red), pair it with an icon or text. Never state-by-color-alone.
 
-6. **Dark mode and themes.** Render in light, dark, and high-contrast. All colors must be semantic token names passed as bare prop values: `color='default'`, `backgroundColor='surface-tint'` (or bare `'tint'`), `borderColor='error'`; the design system resolves them correctly. Never pass `color='font-default'` or `borderColor='stroke-error'` — the Box transforms prepend the prefix, so those forms double-prefix and produce invalid tokens.
+6. **Dark mode and themes.** Render in light, dark, and high-contrast. Mount `PaletteStyleTag` once at the app root: Fuselage writes each color as `var(--rcx-color-<name>, <light value>)`. Without the tag, every theme shows the light colors. All colors must be semantic token names passed as bare prop values: `color='default'`, `backgroundColor='surface-tint'` (or bare `'tint'`), `borderColor='error'`; the design system resolves them correctly. Never pass `color='font-default'` or `borderColor='stroke-error'` — the Box transforms prepend the prefix, so those forms double-prefix and produce invalid tokens.
 
 ## Output
 

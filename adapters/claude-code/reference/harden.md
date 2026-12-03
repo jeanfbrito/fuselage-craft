@@ -22,7 +22,14 @@ Production-readiness. Cover edge cases, i18n, RTL, error paths, all through Fuse
 
 7. **Failure and empty states.** Network errors, permission denied, no results: show `Callout` or custom empty state. Never silently hide content or show a blank screen.
 
-8. **Accessibility.** Keyboard navigation (Tab, Enter, arrow keys, Escape) works. Focus order is logical. All labels use `FieldLabel` paired with inputs in `Field`. Honor `usePrefersReducedMotion` (no auto-play, no flashing, no parallax). Test with a screen reader (even a quick scan).
+8. **Accessibility.** Keyboard navigation (Tab, Enter, arrow keys, Escape) works. Focus order is logical. All labels use `FieldLabel` paired with inputs in `Field`, and each input's `aria-describedby` names its `FieldHint` and `FieldError` ids. An `IconButton` has an `aria-label`, and that label also says what its `badge` shows.
+
+   Pick the keyboard model of a list by what the list is (ARIA Authoring Practices), and never write your own arrow-key handler:
+   - choices in a popup, opened from a button or filtered by a text field: a combobox, which is Fuselage `Select` (or a filtered select).
+   - commands in a popup opened from a button: a menu, which is Fuselage `Menu`.
+   - rows that stay on the page: a composite list, where Up/Down move between rows. Use one shared hook for it in the app, not one handler per list.
+
+9. **Themes.** Render in light, dark and high contrast. Mount `PaletteStyleTag` once at the app root: Fuselage writes each color as `var(--rcx-color-<name>, <light value>)`. Without the tag, every theme shows the light colors. Honor `usePrefersReducedMotion` (no auto-play, no flashing, no parallax). Test with a screen reader (even a quick scan).
 
 ## Output
 

@@ -19,7 +19,7 @@ Treat any ambiguity in either as a second STOP. Ask the user; do not guess.
 
 1. **Shape or load.** Run shape first (or load an existing shape plan). Confirm the component tree, token strategy, state coverage, and a11y approach with the user. Do not skip this. Shape is the contract.
 
-2. **Build the component tree.** Use Fuselage components first: Button, Field/FieldLabel/FieldRow/FieldError, Callout, Modal, Tabs, Table, Avatar, Tile, Throbber. Never hand-roll a button, label, error message, or modal. Then Box with semantic props. Never raw HTML. On ≥2.0, a modal that submits is `<Modal onSubmit={…}>` with a `type='submit'` confirm button, not a `<form>` around the modal. A list, form or fieldset is a `Stack` with `is=`. Inside a `Modal` with `onSubmit`, group fields with a plain `Stack` or `is='fieldset'`, never `is='form'`. A form inside a form is invalid HTML. Enter in a field then submits the inner form, which reloads the page.
+2. **Build the component tree.** Use Fuselage components first: Button, Field/FieldLabel/FieldRow/FieldError, Callout, Modal, Tabs, Table, Avatar, Tile, Throbber. Never hand-roll a button, label, error message, or modal. Then a named container (see SKILL.md "Screens compose named containers") built from `Stack` or `Box` with semantic props. Never raw HTML. Buttons side by side go in a `ButtonGroup`. An action with only an icon is an `IconButton` with an `aria-label`. A counter on it is its `badge` when the installed types have one. A colored icon inside a button is an `Icon` child. On ≥2.0, a modal that submits is `<Modal onSubmit={…}>` with a `type='submit'` confirm button, not a `<form>` around the modal. A list, form or fieldset is a `Stack` with `is=`. Inside a `Modal` with `onSubmit`, group fields with a plain `Stack` or `is='fieldset'`, never `is='form'`. A form inside a form is invalid HTML. Enter in a field then submits the inner form, which reloads the page.
 
 3. **Apply tokens.** Every design value comes from the installed package as a token name, never a literal hex/px/size:
    - Colors: `color=` takes the BARE semantic name (`'default'`, `'hint'`, never `'font-default'`); `borderColor=` takes the bare stroke name (`'error'`, never `'stroke-error'`); `backgroundColor=` takes the full `surface-*` name or bare (`'surface-tint'` or `'tint'`). On Fuselage ≥1.0 these styling props go on `Box` only; other components take their declared variations (`Button` `variant=`, `size=`) — read the component's props type. Resolve real names live with `fuselage-resolve semantic` — never guess or catalog them here.
@@ -29,11 +29,13 @@ Treat any ambiguity in either as a second STOP. Ask the user; do not guess.
 
 5. **Responsive via hooks.** Use `useBreakpoints()` or `useMediaQuery()` for adaptive layouts. No hardcoded media query px. Honor `usePrefersReducedMotion()` for animation.
 
-6. **Accessibility wired.** Inputs inside `Field` + `FieldLabel`. Labels have clear `htmlFor`. Focus order is logical. Keyboard shortcuts (Tab, Enter, Escape) work. Error messages are crisp (`FieldError`). Icons have `aria-label`. Test with a screen reader briefly.
+6. **Accessibility wired.** Inputs inside `Field` + `FieldLabel`, in a `FieldGroup`. Labels have clear `htmlFor`, and each input has `aria-describedby` with the ids of its `FieldHint` and `FieldError`. A label with an action next to it (a link, a reset button) puts both in the label's `FieldRow`. A trailing link aligned to the end is `FieldRow justify='end'` where the installed types have it. A list of choices uses `Select`, and a list of commands uses `Menu`. Never write your own arrow-key handler (see harden.md). Focus order is logical. Keyboard shortcuts (Tab, Enter, Escape) work. Error messages are crisp (`FieldError`). Icons have `aria-label`. Test with a screen reader briefly.
 
-7. **Resolve from the package.** If a prop or token is not in the installed types, STOP. Do not invent it. Surface as a blocker - the extension belongs in the Fuselage repo, not product code.
+7. **Your own component on top of a Fuselage one.** Type its props from the Fuselage component, so it cannot accept what Fuselage rejects: `Omit<ComponentProps<typeof IconButton>, 'icon'>`. A component on a plain element omits the clashing HTML types: `Omit<ComponentProps<'div'>, 'color' | 'is'>`. Name a variation for what it means, and give it closed values: `variant='danger'`, `inverted`. Do not name it for the CSS it sets (`color='red'`, `padding={0}`).
 
-8. **Dark mode and themes.** All colors are semantic tokens that resolve correctly across light, dark, and high-contrast themes. The code has no conditional logic for theming (no "if dark mode then use this hex"). The tokens handle it.
+8. **Resolve from the package.** If a prop or token is not in the installed types, STOP. Do not invent it. Surface as a blocker - the extension belongs in the Fuselage repo, not product code.
+
+9. **Dark mode and themes.** All colors are semantic tokens that resolve correctly across light, dark, and high-contrast themes. The code has no conditional logic for theming (no "if dark mode then use this hex"). The tokens handle it.
 
 ## Output
 

@@ -45,7 +45,8 @@ The target repo depends on Fuselage. Resolve against what is actually installed:
      a list, a form or a fieldset needs no `Box` wrapper. `Modal` renders its own `<form>`: pass
      `onSubmit` (and `formId` when a control outside points at it) and make the confirm button
      `type='submit'`. Never wrap `Modal` or its content in a hand-made `<form>`, and inside it
-     never use `Stack is='form'`: a form inside a form is invalid HTML.
+     never use `Stack is='form'`: a form inside a form is invalid HTML. The `onSubmit` handler
+     receives no event. Content that brings its own footer uses `ModalContent fill`.
 2. **Resolve vocabulary live.** Never recall Fuselage names from memory. Run
    `fuselage-resolve <category>` (or `node <toolkit>/bin/fuselage-resolve.mjs <category>` from source)
    to get the current token / component / hook / fontScale names. Use ONLY what it returns.
@@ -84,9 +85,23 @@ Generated or modified product code MUST:
   use a variation the component declares. Set text with `Text` (≥1.0) or a `Box` with
   `fontScale=`. A `css` style becomes a class through `useStyle` (≥1.0), because `className`
   takes strings only. Older versions accept styling props on components, but this
-  composition is still the idiom and survives the upgrade.
+  composition is still the idiom and survives the upgrade. `Text` ignores a surrounding
+  `Margins`, which reaches `Box` only: space text with its container's `gap`.
+- **Screens compose named containers.** `Box` and `Stack` build containers; a screen uses
+  the containers. A raw `Box` or `Stack` in a screen means a container is missing. Make it,
+  named for its role (`SettingsSection`, `EmptyState`), not its shape (`FlexRow`,
+  `Wrapper`). Keep it next to the screen (for example in a `layout/` folder) and move it to
+  shared code when a second feature needs it. A container that only renames `Stack` with
+  fixed props is not a container.
+- **A component sets no outer spacing.** The container decides where a component sits:
+  margin, width and flex behavior belong to the container, usually as its `Stack` `gap`. A
+  wrapper that only adds a margin or a padding is not a container. Surfaces such as
+  `ModalContent` already have their own padding. A component that needs room for what it
+  draws (a focus ring, a badge) makes that room inside its own box.
 - **Use the a11y wrappers.** Inputs go inside `Field` / `FieldLabel` / `FieldRow` /
-  `FieldError` (`@rocket.chat/fuselage-forms`). Never hand-wire a label to an input.
+  `FieldError` (`@rocket.chat/fuselage-forms`), and a form's fields inside `FieldGroup`. Never
+  hand-wire a label to an input. Link the parts by id: `FieldLabel htmlFor`, and the input's
+  `aria-describedby` naming the `FieldHint` and `FieldError` ids.
 - **Drive responsiveness with hooks.** `useBreakpoints`, `useMediaQuery`,
   `usePrefersReducedMotion`, `usePosition` from `@rocket.chat/fuselage-hooks`. Not literal
   media queries, not hardcoded breakpoint px.

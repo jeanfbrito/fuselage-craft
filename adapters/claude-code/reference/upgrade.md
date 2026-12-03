@@ -187,7 +187,13 @@ automatically on re-run.
    breaks change only runtime behavior. For example, from fuselage 2.0 a consumer class such as
    `is-hovered` or `disabled` no longer forces a component's visual state, and a direct child of
    `AnimatedVisibility` must forward `className` and `onAnimationEnd`. Search the code for each
-   such pattern. There is no official codemod — apply the migration manually based on what the prose
+   such pattern.
+
+   From 2.0 on, Fuselage rewrites its components on Tamagui, a few per minor release. A
+   migrated component stops accepting `style`. The type gate reports it: move the value to a
+   `className` or to the container. `onClick` becomes a `@deprecated` alias of `onPress`. The
+   lint gate warns (`no-deprecated-fuselage-prop`) when the installed types mark it. Each release lists the affected components under "Breaking for npm
+   consumers". There is no official codemod — apply the migration manually based on what the prose
    describes.
 
 3. **Type-driven fix.** When the diff and changelog are ambiguous, the new Fuselage type

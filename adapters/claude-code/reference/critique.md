@@ -17,9 +17,9 @@ UX design review via heuristics. Does not write code or run the gate. Produce fi
 
 4. **Affordances.** Do interactive elements look clickable? Are disabled states visually different (use `<Button disabled>`; gray, not color-only)? Do inputs have clear labels (`FieldLabel`) and hints (`FieldHint`)?
 
-5. **Consistency with Fuselage.** Are you using Fuselage components (Button, Field, Callout, Modal, Tabs, etc.) or hand-rolling? Hand-rolled means potential for drift and inconsistency. Recommend using the system component.
+5. **Consistency with Fuselage.** Are you using Fuselage components (Button, Field, Callout, Modal, Tabs, etc.) or hand-rolling? Does each screen compose named containers, or lay itself out with raw `Box` / `Stack`? Hand-rolled means potential for drift and inconsistency. Recommend using the system component.
 
-6. **Accessibility posture.** Are labels paired with inputs (via `Field`)? Can keyboard users navigate (Tab, Enter, arrow keys work)? Are error messages clear (`FieldError`)? Does the design reduce motion where possible (honor `usePrefersReducedMotion`)?
+6. **Accessibility posture.** Are labels paired with inputs (via `Field`)? Can keyboard users navigate (Tab, Enter, arrow keys work)? Does each list follow one keyboard model (combobox `Select`, `Menu`, or a composite list) instead of a custom arrow-key handler? Are error messages clear (`FieldError`)? Does the design reduce motion where possible (honor `usePrefersReducedMotion`)?
 
 ## Output
 

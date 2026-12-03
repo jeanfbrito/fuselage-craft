@@ -23,13 +23,13 @@ Compose the tree only after the discovery answers are in.
 
 1. **Decompose the UI.** Sketch the component tree. What is the top-level container (Page, Modal, Sidebar)? What are the child sections? What goes inside each (inputs, buttons, cards, lists)?
 
-2. **Choose Fuselage components.** For each role in the tree, pick the right Fuselage component or Box with semantic props. Button for actions, Field/FieldLabel/FieldRow for inputs, Callout for messages, Tabs for navigation, Modal for overlays, Table for data, Avatar for identity, Tile for cards.
+2. **Choose Fuselage components.** For each role in the tree, pick the right Fuselage component. Where none fits, plan a named container for the role (`SettingsSection`, not `FlexRow`), built from `Stack` or `Box`. The screen uses the container, not raw `Box`. Button for actions, Field/FieldLabel/FieldRow for inputs, Callout for messages, Tabs for navigation, Modal for overlays, Table for data, Avatar for identity, Tile for cards.
 
 3. **Token and prop plan.** For each component, decide the token names: color scheme (`color=` bare text token, `borderColor=` bare stroke token, `backgroundColor=` full `surface-*` name or bare — resolve real names with `fuselage-resolve semantic`). Spacing rhythm (padding/margin/gap on x* scale, resolve with `fuselage-resolve spacing`); plan spacing between siblings as a container's `gap`, because on Fuselage ≥1.0 only `Box` takes styling props. Type hierarchy (`fuselage-resolve fontscale`). Elevation (depth via `elevation=`, resolve with `fuselage-resolve elevation`). BorderRadius (resolve with `fuselage-resolve radius`).
 
 4. **State coverage.** List all states the feature must support: loading (via `Throbber` or Button `loading`), empty (custom empty state with `Callout` or icon), error (via `Callout` or `FieldError`), disabled (via component prop), success (via `Callout type='success'` or check icon). Do not leave any state blank.
 
-5. **Accessibility approach.** Inputs inside `Field` + `FieldLabel` (never hand-wired labels). Keyboard navigation (Tab, Enter, Escape). Focus order is logical. Reduced motion honored (no auto-play, no flash). Semantic HTML preserved (no `<div role='button'>`).
+5. **Accessibility approach.** Inputs inside `Field` + `FieldLabel` (never hand-wired labels), linked with `htmlFor` and `aria-describedby`. Keyboard navigation (Tab, Enter, Escape), and one keyboard model per list (`Select`, `Menu`, or a composite list). Focus order is logical. Reduced motion honored (no auto-play, no flash). Semantic HTML preserved (no `<div role='button'>`).
 
 6. **Responsive strategy.** Which sections change layout on mobile vs desktop? (Sidebar becomes hamburger menu? List becomes card grid?) Which props respond to breakpoints (padding, font size, grid columns)? Use `useBreakpoints` / `useMediaQuery`.
 
