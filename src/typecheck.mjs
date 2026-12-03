@@ -2,10 +2,12 @@
 /**
  * typecheck.mjs — thin TYPE GATE wrapper.
  *
- * Spawns `tsc --noEmit` and streams its output, then exits with tsc's exit code.
- * This is the type gate: it validates emitted JSX against the consumer's installed
- * Fuselage types. It doesn't know anything about Fuselage values — correctness comes
- * from the consumer's own TypeScript project and installed Fuselage type declarations.
+ * Runs `tsc --noEmit` with the consumer's own typescript (resolved from cwd, not via npx),
+ * streams its output, then exits with tsc's exit code. No network fetch happens, and a
+ * project without typescript gets a clear message. This is the type gate: it validates
+ * emitted JSX against the consumer's installed Fuselage types. It doesn't know anything
+ * about Fuselage values — correctness comes from the consumer's own TypeScript project and
+ * installed Fuselage type declarations.
  *
  * Usage:
  *   node typecheck.mjs                     # uses tsconfig.json in cwd
@@ -14,30 +16,21 @@
  */
 
 import { spawn } from 'child_process';
+import { createRequire } from 'module';
+import { join } from 'path';
+import { pathToFileURL } from 'url';
 import { argv, exit } from 'process';
 
-const args = argv.slice(2);
-
-// Build tsc command args: --noEmit plus any -p / --project forwarding
-const tscArgs = ['--noEmit'];
-
-for (let i = 0; i < args.length; i++) {
-  const arg = args[i];
-  if (arg === '-p' || arg === '--project') {
-    tscArgs.push(arg);
-    if (args[i + 1]) {
-      tscArgs.push(args[i + 1]);
-      i++;
-    }
-  } else {
-    // Forward any other flags as-is
-    tscArgs.push(arg);
-  }
+let tscPath;
+try {
+  tscPath = createRequire(pathToFileURL(join(process.cwd(), 'package.json')).href).resolve('typescript/bin/tsc');
+} catch {
+  process.stderr.write('typecheck: typescript is not installed in this project. It is a required peer dependency of fuselage-craft: npm install -D typescript\n');
+  exit(1);
 }
 
-const child = spawn('npx', ['tsc', ...tscArgs], {
+const child = spawn(process.execPath, [tscPath, '--noEmit', ...argv.slice(2)], {
   stdio: 'inherit',
-  shell: false,
 });
 
 child.on('close', (code) => {
