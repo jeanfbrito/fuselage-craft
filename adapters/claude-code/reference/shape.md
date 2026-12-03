@@ -38,11 +38,12 @@ Compose the tree only after the discovery answers are in.
 ## Output
 
 A clear composition plan in text or diagrams. Example (illustrative, written against Fuselage
-1.0). Resolve real names live. Before 1.0, use a flex `Box` for `Stack`. Before 0.85, use the
-boolean `primary` / `secondary` Button props:
+2.0). Resolve real names live. Before 2.0, `Modal` takes no `onSubmit`: drop it and the
+`type='submit'`, and handle the save button's `onClick`. Before 1.0, use a flex `Box` for
+`Stack`. Before 0.85, use the boolean Button props (`primary`, `secondary`):
 
 ```
-<Modal>
+<Modal onSubmit={save}>
   <ModalHeader>
     <ModalTitle>Create User</ModalTitle>
   </ModalHeader>
@@ -67,7 +68,7 @@ boolean `primary` / `secondary` Button props:
   <ModalFooter>
     <ButtonGroup align='end'>
       <Button variant='secondary'>Cancel</Button>
-      <Button variant='primary'>Save</Button>
+      <Button variant='primary' type='submit'>Save</Button>
     </ButtonGroup>
   </ModalFooter>
 </Modal>

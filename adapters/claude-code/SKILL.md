@@ -41,6 +41,10 @@ The target repo depends on Fuselage. Resolve against what is actually installed:
      styling props. Every other component takes its DOM/ARIA attributes plus the variations it
      declares (`Button` `variant=` / `size=`, `Tile` `flush`, `Divider` `flush`, …), a string-only
      `className`, and no free `is`.
+   - **≥2.0:** `Stack` takes a closed `is` (`section`, `ul`, `li`, `form`, `fieldset`, `span`), so
+     a list, a form or a fieldset needs no `Box` wrapper. `Modal` renders its own `<form>`: pass
+     `onSubmit` (and `formId` when a control outside points at it) and make the confirm button
+     `type='submit'`. Never wrap `Modal` or its content in a hand-made `<form>`.
 2. **Resolve vocabulary live.** Never recall Fuselage names from memory. Run
    `fuselage-resolve <category>` (or `node <toolkit>/bin/fuselage-resolve.mjs <category>` from source)
    to get the current token / component / hook / fontScale names. Use ONLY what it returns.
@@ -67,7 +71,9 @@ Generated or modified product code MUST:
   name like `'default'`, `'hint'`, `'danger'`); `borderColor=` prepends `stroke-`;
   `backgroundColor=` prepends `surface-` but also accepts the full `surface-*` name. Resolve
   live names with `fuselage-resolve semantic`, and the spacing and radius scales with
-  `fuselage-resolve spacing` / `radius`.
+  `fuselage-resolve spacing` / `radius`. `fuselage-resolve zindex` lists the named stacking
+  layers (fuselage-tokens ≥0.37). Box `zIndex` does not take them, so read the layer from the
+  tokens package instead of inventing a number.
 - **Reach for the component first.** Fuselage component → then `Box` with semantic props
   → never raw styled DOM. Never hand-roll a Button, Modal, input label, or error that
   Fuselage ships (`<Button variant='primary'>`, not a styled `<button>`). Before 0.85, the
@@ -126,7 +132,7 @@ Fuselage loads. A failure there means the app will not start, even with green ty
 | Literal `box-shadow`                                                                        | `elevation=` name                                                       |
 | Literal `border-radius` px                                                                  | `borderRadius=` scale name                                              |
 | Hand-rolled `<button>` / styled `<div>` button                                              | `<Button variant='primary'\|'secondary'\|'danger'\|...>`                |
-| Box styling props, free `is`, or a `css` / array `className` on a non-`Box` component _(type gate, ≥1.0)_ | a `Box` / `Stack` wrapper with `gap`, the component's own variation, `useStyle` for a class |
+| Box styling props, free `is`, or a `css` / array `className` on a non-`Box` component _(type gate, ≥1.0)_ | a `Box` / `Stack` wrapper with `gap` (on ≥2.0 `Stack is='ul'` / `'form'` / …), the component's own variation, `useStyle` for a class |
 | Deprecated prop (e.g. boolean `<Button primary>` on 1.x; removed in 2.0, a type error)       | the replacement its `@deprecated` JSDoc names (`variant=`, `size=`)     |
 | Hand-wired `<label>` + `<input>`                                                            | `<Field>` + `<FieldLabel>` + `<FieldRow>`                               |
 | Literal media query / breakpoint px                                                         | `useBreakpoints` / `useMediaQuery`                                      |

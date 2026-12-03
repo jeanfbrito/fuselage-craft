@@ -19,7 +19,7 @@ Treat any ambiguity in either as a second STOP. Ask the user; do not guess.
 
 1. **Shape or load.** Run shape first (or load an existing shape plan). Confirm the component tree, token strategy, state coverage, and a11y approach with the user. Do not skip this. Shape is the contract.
 
-2. **Build the component tree.** Use Fuselage components first: Button, Field/FieldLabel/FieldRow/FieldError, Callout, Modal, Tabs, Table, Avatar, Tile, Throbber. Never hand-roll a button, label, error message, or modal. Then Box with semantic props. Never raw HTML.
+2. **Build the component tree.** Use Fuselage components first: Button, Field/FieldLabel/FieldRow/FieldError, Callout, Modal, Tabs, Table, Avatar, Tile, Throbber. Never hand-roll a button, label, error message, or modal. Then Box with semantic props. Never raw HTML. On ≥2.0, a modal that submits is `<Modal onSubmit={…}>` with a `type='submit'` confirm button, not a `<form>` around the modal. A list, form or fieldset is a `Stack` with `is=`.
 
 3. **Apply tokens.** Every design value comes from the installed package as a token name, never a literal hex/px/size:
    - Colors: `color=` takes the BARE semantic name (`'default'`, `'hint'`, never `'font-default'`); `borderColor=` takes the bare stroke name (`'error'`, never `'stroke-error'`); `backgroundColor=` takes the full `surface-*` name or bare (`'surface-tint'` or `'tint'`). On Fuselage ≥1.0 these styling props go on `Box` only; other components take their declared variations (`Button` `variant=`, `size=`) — read the component's props type. Resolve real names live with `fuselage-resolve semantic` — never guess or catalog them here.
