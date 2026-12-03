@@ -168,10 +168,11 @@ export default [
     },
   },
   {
-    // Screens only: a raw layout element in a screen is layout debt. Containers
-    // (any layout/ folder), stories and tests build with raw elements by design.
+    // A raw layout element in a screen is layout debt. The rule finds screens by
+    // itself from the path (no-raw-layout.mjs isScreenPath). Containers (any layout/
+    // folder), stories and tests build with raw elements by design.
     // WARN: counted in the audit trend, never fails the gate.
-    files: ['**/{views,screens,pages}/**/*.{tsx,jsx}'],
+    files: ['**/*.{tsx,jsx}'],
     ignores: ['**/layout/**', '**/*.{stories,spec,test}.*'],
     rules: {
       'fuselage-craft-gate/no-raw-layout': 'warn',

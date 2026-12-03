@@ -5,8 +5,11 @@
  * a raw layout element in it means a container is missing.
  *
  * Severity: WARN. It is a layout-debt count for the audit trend, not a
- * conformance failure. Which files are screens is decided in eslint.config.mjs
- * (`views/`, `screens/`, `pages/`, never `layout/`).
+ * conformance failure. The rule finds screens by itself, from the path relative
+ * to cwd (isScreenPath): a segment named `views`, `screens`, `pages` or `windows`
+ * (or the singular), or a CamelCase segment ending in View / Screen / Page / Window
+ * (`SettingsView/`, `settingsWindow/`, `RoomScreen.tsx`). eslint.config.mjs keeps
+ * `layout/` folders, stories and tests out.
  *
  * VALUE-FREE: no token or value. The primitive names are an option, defaulting
  * to the two layout primitives, as require-field-wrapper defaults to `Field`.
@@ -15,7 +18,21 @@
  *   primitives {string[]}  Fuselage component names that count (default: ['Box', 'Stack']).
  */
 
+import { relative } from 'path';
+
 const DOM_TAGS = new Set(['div', 'span', 'section']);
+const SCREEN_DIR_RE = /^(views?|screens?|pages?|windows?)$/;
+// A lowercase letter before the capital: `SettingsView`, `settingsWindow`, not `Preview`.
+const SCREEN_NAME_RE = /[a-z](View|Screen|Page|Window)s?$/;
+
+/** Whether a path (relative to the project) is a screen. */
+export function isScreenPath(relPath) {
+  return relPath
+    .split(/[\\/]/)
+    .map((seg) => seg.replace(/\.[^.]+$/, ''))
+    .some((seg) => SCREEN_DIR_RE.test(seg) || SCREEN_NAME_RE.test(seg));
+}
+
 const DEFAULT_PRIMITIVES = ['Box', 'Stack'];
 const FUSELAGE_MAIN = '@rocket.chat/fuselage';
 
@@ -40,6 +57,7 @@ export default {
   },
 
   create(context) {
+    if (!isScreenPath(relative(context.cwd, context.filename))) return {};
     const primitives = new Set(context.options[0]?.primitives ?? DEFAULT_PRIMITIVES);
     const localPrimitives = new Set(); // `Box`, or an alias such as `FBox`
     const namespaces = new Set(); // `F` from `import * as F from '@rocket.chat/fuselage'`

@@ -15,7 +15,19 @@ const req = createRequire(resolve(repoRoot, 'package.json'));
 const { RuleTester, ESLint } = req('eslint');
 const tseslint = req('typescript-eslint');
 
-import rule from '../src/eslint-plugin/no-raw-layout.mjs';
+import rule, { isScreenPath } from '../src/eslint-plugin/no-raw-layout.mjs';
+
+// ─── Screen detection: no configuration, from the path ────────────────────────
+for (const p of [
+  'apps/meteor/client/views/room/Room.tsx', // Rocket.Chat core
+  'src/ui/components/SettingsView/features/X.tsx', // Electron *View
+  'src/settingsWindow/SettingsSidebar.tsx', // Electron *Window
+  'src/pages/index.tsx',
+  'src/RoomScreen.tsx',
+]) assert.ok(isScreenPath(p), `screen: ${p}`);
+for (const p of ['src/ui/components/Preview.tsx', 'src/components/TopBar/UpdateLabel.tsx', 'src/good.tsx']) {
+  assert.ok(!isScreenPath(p), `not a screen: ${p}`);
+}
 
 const tester = new RuleTester({
   languageOptions: {
@@ -26,27 +38,31 @@ const tester = new RuleTester({
 
 const err = (name) => ({ messageId: 'rawLayout', data: { name } });
 
+const screen = 'src/views/Screen.tsx';
+
 tester.run('no-raw-layout', rule, {
   valid: [
+    // Not a screen: the rule does nothing there
+    { code: `<div />;`, filename: 'src/components/Card.tsx' },
     // A named container and Fuselage components that are not layout primitives
-    { code: `import { Text } from '@rocket.chat/fuselage'; <SettingsSection><Text /></SettingsSection>;` },
+    { code: `import { Text } from '@rocket.chat/fuselage'; <SettingsSection><Text /></SettingsSection>;`, filename: screen },
     // A Box that does not come from Fuselage
-    { code: `import { Box } from './my-box'; <Box />;` },
+    { code: `import { Box } from './my-box'; <Box />;`, filename: screen },
     // A DOM element outside the counted set
-    { code: `<ul><li /></ul>;` },
+    { code: `<ul><li /></ul>;`, filename: screen },
     // A custom primitives list replaces the default
-    { code: `import { Box } from '@rocket.chat/fuselage'; <Box />;`, options: [{ primitives: ['Stack'] }] },
+    { code: `import { Box } from '@rocket.chat/fuselage'; <Box />;`, filename: screen, options: [{ primitives: ['Stack'] }] },
   ],
   invalid: [
-    { code: `<div />;`, errors: [err('div')] },
-    { code: `<section><span /></section>;`, errors: [err('section'), err('span')] },
-    { code: `import { Box, Stack } from '@rocket.chat/fuselage'; <Box><Stack /></Box>;`, errors: [err('Box'), err('Stack')] },
+    { code: `<div />;`, filename: screen, errors: [err('div')] },
+    { code: `<section><span /></section>;`, filename: screen, errors: [err('section'), err('span')] },
+    { code: `import { Box, Stack } from '@rocket.chat/fuselage'; <Box><Stack /></Box>;`, filename: screen, errors: [err('Box'), err('Stack')] },
     // Aliased import
-    { code: `import { Box as FBox } from '@rocket.chat/fuselage'; <FBox />;`, errors: [err('FBox')] },
+    { code: `import { Box as FBox } from '@rocket.chat/fuselage'; <FBox />;`, filename: screen, errors: [err('FBox')] },
     // Namespace import
-    { code: `import * as F from '@rocket.chat/fuselage'; <F.Stack />;`, errors: [err('F.Stack')] },
+    { code: `import * as F from '@rocket.chat/fuselage'; <F.Stack />;`, filename: screen, errors: [err('F.Stack')] },
     // An import below its first use (imports are hoisted)
-    { code: `const A = () => <Box />; import { Box } from '@rocket.chat/fuselage';`, errors: [err('Box')] },
+    { code: `const A = () => <Box />; import { Box } from '@rocket.chat/fuselage';`, filename: screen, errors: [err('Box')] },
   ],
 });
 

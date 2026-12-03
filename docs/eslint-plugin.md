@@ -45,7 +45,7 @@ export default [
 | `valid-color-token` | error | Invalid / double-prefixed Fuselage color token names — **needs the live palette via [`fuselage-gate`](cli.md)** |
 | `no-deprecated-fuselage-export` | warn | A deprecated Fuselage import (`*Legacy` when the base exists, or an export marked `@deprecated`) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
 | `no-deprecated-fuselage-prop` | warn | A prop that the installed Fuselage marks `@deprecated` on a component imported from `@rocket.chat/fuselage*` (for example `<Button primary>` on 1.x; 2.0 removes it, so the type gate reports it there) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
-| `no-raw-layout` | warn | In screen files only (`views/`, `screens/`, `pages/`, never `layout/`, stories or tests): each raw `div` / `span` / `section`, and each `Box` / `Stack` imported from `@rocket.chat/fuselage` (option `primitives`). A screen composes named containers. The count is layout debt for the audit trend; it never fails the gate |
+| `no-raw-layout` | warn | In screen files only, found from the path with no configuration (a `views` / `screens` / `pages` / `windows` folder, or a name ending in `View`, `Screen`, `Page` or `Window`, such as `SettingsView/` or `settingsWindow/`; never `layout/`, stories or tests): each raw `div` / `span` / `section`, and each `Box` / `Stack` imported from `@rocket.chat/fuselage` (option `primitives`). A screen composes named containers. The count is layout debt for the audit trend; it never fails the gate |
 
 ## Resolver-injected rules (`valid-color-token`, `no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`)
 
