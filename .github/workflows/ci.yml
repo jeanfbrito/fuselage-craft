@@ -29,15 +29,13 @@ jobs:
         run: |
           cd fixtures/consumer
           node ../../bin/fuselage-resolve.mjs all
-          # Verify no crash and key categories resolve
-          node ../../bin/fuselage-resolve.mjs inputs | grep -q 'ok\|forms\|unavailable' || true
-          echo "Resolver smoke test passed"
+          node ../../bin/fuselage-resolve.mjs check-companions
 
       - name: Gate fixture — good.tsx should be clean
         run: |
           cd fixtures/consumer
-          # Run gate on good.tsx only; it must exit 0 (ignoring type gate if tsc not in consumer)
-          node ../../bin/fuselage-gate.mjs 'src/good.tsx' && echo "good.tsx: PASS" || echo "good.tsx: gate failed (check output above)"
+          # The gate must exit 0 on clean code; a nonzero exit fails this step.
+          node ../../bin/fuselage-gate.mjs 'src/good.tsx'
 
       - name: Gate fixture — bad.tsx should be flagged
         run: |
