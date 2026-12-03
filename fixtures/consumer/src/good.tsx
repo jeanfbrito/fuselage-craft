@@ -11,14 +11,14 @@ import { TextInput } from '@rocket.chat/fuselage-forms';
 
 export function GoodComponent() {
   return (
-    <Box color='default' p='x16'>
+    <Box color='default' padding='x16'>
       <Field>
         <FieldLabel>Name</FieldLabel>
         <FieldRow>
           <TextInput placeholder='Enter your name' />
         </FieldRow>
       </Field>
-      <Button primary>Submit</Button>
+      <Button variant='primary'>Submit</Button>
     </Box>
   );
 }

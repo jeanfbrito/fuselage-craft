@@ -40,7 +40,7 @@ export default {
     schema: [],
     messages: {
       preferBox:
-        'Avoid inline style objects on raw DOM element <{{tag}}>. Use the Fuselage <Box> component with semantic props (p=, color=, fontScale=, etc.) so styles resolve from the design system.',
+        'Avoid inline style objects on raw DOM element <{{tag}}>. Use the Fuselage <Box> component with semantic props (padding=, color=, fontScale=, etc.) so styles resolve from the design system.',
     },
   },
 

@@ -7,9 +7,12 @@
     "@rocket.chat/fuselage": "latest",
     "@rocket.chat/fuselage-forms": "latest",
     "@rocket.chat/fuselage-hooks": "latest",
-    "@rocket.chat/fuselage-tokens": "latest",
+    "@rocket.chat/fuselage-tokens": "0.36.0-rc.0",
     "react": "^19.0.0",
     "@types/react": "^19.0.0",
     "typescript": "^5.0.0"
+  },
+  "overrides": {
+    "@rocket.chat/fuselage-tokens": "$@rocket.chat/fuselage-tokens"
   }
 }

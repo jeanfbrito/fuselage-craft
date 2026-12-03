@@ -124,10 +124,16 @@ async function loadLivePalette() {
 async function loadLiveDeprecated() {
   const resolverPath = pathToFileURL(join(GATE_DIR, 'resolve.mjs')).href;
   try {
-    const { resolveDeprecated } = await import(resolverPath);
+    const { resolveDeprecated, resolveDeprecatedProps } = await import(resolverPath);
     const result = await resolveDeprecated();
+    const propsResult = await resolveDeprecatedProps();
+    if (propsResult.status !== 'ok') {
+      process.stderr.write(
+        `run-gate: resolver returned ${propsResult.status} for deprecated props; no-deprecated-fuselage-prop will no-op\n`,
+      );
+    }
     if (result.status === 'ok' && Array.isArray(result.data)) {
-      return result.data;
+      return { exports: result.data, props: propsResult.status === 'ok' ? propsResult.data : [] };
     }
     process.stderr.write(
       `run-gate: resolver returned ${result.status} for deprecated: ${result.reason ?? ''}\n`,
@@ -162,8 +168,11 @@ async function runLintGate(fuselageControls, livePalette, liveDeprecated) {
   if (livePalette) {
     overrideRules['fuselage-craft-gate/valid-color-token'] = ['error', { palette: livePalette }];
   }
-  if (liveDeprecated && liveDeprecated.length > 0) {
-    overrideRules['fuselage-craft-gate/no-deprecated-fuselage-export'] = ['warn', { deprecated: liveDeprecated }];
+  if (liveDeprecated?.exports.length > 0) {
+    overrideRules['fuselage-craft-gate/no-deprecated-fuselage-export'] = ['warn', { deprecated: liveDeprecated.exports }];
+  }
+  if (liveDeprecated?.props.length > 0) {
+    overrideRules['fuselage-craft-gate/no-deprecated-fuselage-prop'] = ['warn', { deprecatedProps: liveDeprecated.props }];
   }
 
   const overrideConfig = Object.keys(overrideRules).length > 0
@@ -310,7 +319,7 @@ if (livePalette) {
 const liveDeprecated = await loadLiveDeprecated();
 if (liveDeprecated) {
   process.stdout.write(
-    `resolver: loaded ${liveDeprecated.length} deprecated export${liveDeprecated.length !== 1 ? 's' : ''} for no-deprecated-fuselage-export\n`,
+    `resolver: loaded ${liveDeprecated.exports.length} deprecated export(s) and ${liveDeprecated.props.length} deprecated prop(s) for no-deprecated-fuselage-export / -prop\n`,
   );
 } else {
   process.stdout.write(
@@ -342,7 +351,8 @@ if (companionResult.note) {
     0,
   );
   process.stdout.write(
-    `Companion gate: PASS — ${reconciledCount} companion symbols reconciled\n`,
+    `Companion gate: PASS — ${reconciledCount} companion symbols reconciled, ` +
+      `${companionResult.subpathsResolved ?? 0} companion module files resolved\n`,
   );
 } else if (companionStatus === 'missing') {
   for (const entry of companionResult.missing) {

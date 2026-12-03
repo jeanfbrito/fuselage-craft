@@ -10,7 +10,7 @@ import { createRequire } from 'module';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { findMissingSymbols, collectNamedImportsFromSource, extractCompanionSymbolsFromBundle } from '../src/resolve.mjs';
+import { findMissingSymbols, collectNamedImportsFromSource, extractCompanionSymbolsFromBundle, collectCompanionSubpaths } from '../src/resolve.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -177,6 +177,58 @@ if (ts) {
     [...hooksMap.keys()].sort(),
     ['useBracket', 'useDot'],
     'synthetic bundle: captured set must be exactly {useBracket, useDot}',
+  );
+}
+
+// ── extractCompanionSymbolsFromBundle: Vite/rolldown bundle shape (fuselage >=0.90) ──
+// `let x = require("@rc/pkg")` bindings are captured; subpath requires (token JSON)
+// are not reconciled as symbol sources.
+{
+  const syntheticBundle = [
+    `let _rocket_chat_fuselage_hooks = require("@rocket.chat/fuselage-hooks");`,
+    `let _tokens_spacing = require("@rocket.chat/fuselage-tokens/dist/spacing.json");`,
+    `_tokens_spacing = __toESM(_tokens_spacing);`,
+    `(0, _rocket_chat_fuselage_hooks.useStableCallback)(() => {});`,
+    `_tokens_spacing.default.x8;`,
+  ].join('\n');
+
+  const result = extractCompanionSymbolsFromBundle(syntheticBundle, 'test-bundle.js');
+  assert.deepEqual(
+    [...(result['@rocket.chat/fuselage-hooks']?.keys() ?? [])],
+    ['useStableCallback'],
+    'rolldown bundle: let-require binding must capture member accesses',
+  );
+  assert.deepEqual(
+    Object.keys(result),
+    ['@rocket.chat/fuselage-hooks'],
+    'rolldown bundle: subpath requires must not become symbol sources',
+  );
+}
+
+// ── collectCompanionSubpaths: every subpath module form, deduped, bare packages excluded ──
+{
+  const syntheticBundle = [
+    `let a = require("@rocket.chat/fuselage-tokens/dist/spacing.json");`,
+    `let b = require("@rocket.chat/fuselage-tokens/dist/spacing.json");`,
+    `import colors from '@rocket.chat/fuselage-tokens/dist/colors.json';`,
+    `var c = __webpack_require__(/*! @rocket.chat/fuselage-tokens/dist/badge.json */ "x");`,
+    `let h = require("@rocket.chat/fuselage-hooks");`,
+    `let r = require("react/jsx-runtime");`,
+  ].join('\n');
+
+  assert.deepEqual(
+    collectCompanionSubpaths(syntheticBundle).map((s) => s.spec),
+    [
+      '@rocket.chat/fuselage-tokens/dist/badge.json',
+      '@rocket.chat/fuselage-tokens/dist/colors.json',
+      '@rocket.chat/fuselage-tokens/dist/spacing.json',
+    ],
+    'collectCompanionSubpaths must find require/import/webpack subpaths once each, and skip bare and non-@rocket.chat specifiers',
+  );
+  assert.deepEqual(
+    collectCompanionSubpaths(`require("@rocket.chat/fuselage-tokens/dist/spacing.json")`)[0],
+    { pkg: '@rocket.chat/fuselage-tokens', subpath: 'dist/spacing.json', spec: '@rocket.chat/fuselage-tokens/dist/spacing.json' },
+    'collectCompanionSubpaths must split package and subpath',
   );
 }
 

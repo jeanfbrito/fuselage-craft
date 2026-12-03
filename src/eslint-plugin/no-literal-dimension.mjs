@@ -153,13 +153,13 @@ export default {
     type: 'problem',
     docs: {
       description:
-        'Disallow literal px/rem dimension values in style objects and css/styled tagged templates. Use Box spacing props (p/m on x* scale), fontScale=, or borderRadius= scale names.',
+        'Disallow literal px/rem dimension values in style objects and css/styled tagged templates. Use Box spacing props (padding/margin/gap on the x* scale), fontScale=, or borderRadius= scale names.',
       recommended: true,
     },
     schema: [],
     messages: {
       noLiteralDimension:
-        'Literal dimension value detected. Use Box spacing props (`p`/`m` on the x* scale), `fontScale=`, or a `borderRadius=` scale name so spacing resolves from the Fuselage design system.',
+        'Literal dimension value detected. Use Box spacing props (`padding`/`margin`/`gap` on the x* scale), `fontScale=`, or a `borderRadius=` scale name so spacing resolves from the Fuselage design system.',
     },
   },
 

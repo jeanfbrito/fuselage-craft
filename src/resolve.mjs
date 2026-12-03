@@ -253,6 +253,20 @@ function getExportedSymbols(checker, sourceFile) {
 }
 
 /**
+ * Follow a re-export alias (`export { default as X } from`, `export type { X } from`)
+ * to the declaring symbol. Fuselage's barrels re-export nearly everything this way,
+ * so flags and declarations must be read from the aliased symbol.
+ */
+function resolveAlias(ts, checker, sym) {
+  if (!(sym.getFlags() & ts.SymbolFlags.Alias)) return sym;
+  try {
+    return checker.getAliasedSymbol(sym);
+  } catch {
+    return sym;
+  }
+}
+
+/**
  * Check if a symbol is a value declaration (function, class, variable, const).
  */
 function isValueDeclaration(ts, symbol) {
@@ -309,7 +323,7 @@ function extractElevationLiterals(ts, checker, exports) {
   // Find StylingProps type alias in exported symbols
   const stylingPropsSymbol = exports.find((s) => s.getName() === 'StylingProps');
   if (stylingPropsSymbol) {
-    const decls = stylingPropsSymbol.getDeclarations?.() ?? [];
+    const decls = resolveAlias(ts, checker, stylingPropsSymbol).getDeclarations?.() ?? [];
     for (const decl of decls) {
       if (!ts.isTypeAliasDeclaration(decl)) continue;
       const type = checker.getTypeAtLocation(decl.type);
@@ -324,7 +338,7 @@ function extractElevationLiterals(ts, checker, exports) {
 
   // Fallback: search all exported interface/type symbols for one with `elevation`
   for (const sym of exports) {
-    const decls = sym.getDeclarations?.() ?? [];
+    const decls = resolveAlias(ts, checker, sym).getDeclarations?.() ?? [];
     for (const decl of decls) {
       if (!ts.isTypeAliasDeclaration(decl) && !ts.isInterfaceDeclaration(decl))
         continue;
@@ -362,6 +376,8 @@ function extractUnionFromType(type) {
  * A bare `import('pkg/file')` resolves relative to THIS module (the toolkit repo),
  * not the consumer's anchor, so subpath data imports silently fail in a consumer.
  * Resolve the package dir from the anchor and import the absolute file URL instead.
+ * `.json` candidates are read and parsed (fuselage-tokens >=0.34 ships only
+ * `dist/*.json`; older releases ship root-level `*.mjs` / `*.js`).
  * Returns { value, source } or null.
  */
 async function importPkgData(pkg, files) {
@@ -375,7 +391,9 @@ async function importPkgData(pkg, files) {
   for (const [abs, source] of candidates) {
     if (!existsSync(abs)) continue;
     try {
-      const mod = await import(pathToFileURL(abs).href);
+      const mod = abs.endsWith('.json')
+        ? { default: JSON.parse(readFileSync(abs, 'utf8')) }
+        : await import(pathToFileURL(abs).href);
       if (mod && mod.default) return { value: mod.default, source };
     } catch {
       // try next candidate
@@ -410,6 +428,7 @@ async function resolveColors() {
     const hit = await importPkgData('@rocket.chat/fuselage-tokens', [
       'colors.mjs',
       'colors.js',
+      'dist/colors.json',
     ]);
     if (hit && Object.keys(hit.value).length > 0) {
       return {
@@ -443,7 +462,7 @@ async function resolveFontScale() {
           const exports = getExportedSymbols(checker, sourceFile);
           const fontScaleSym = exports.find((s) => s.getName() === 'FontScale');
           if (fontScaleSym) {
-            const literals = extractUnionStringLiterals(ts, checker, fontScaleSym);
+            const literals = extractUnionStringLiterals(ts, checker, resolveAlias(ts, checker, fontScaleSym));
             if (literals && literals.length > 0) {
               return { status: 'ok', source: entry.source, data: literals };
             }
@@ -456,12 +475,15 @@ async function resolveFontScale() {
     const hit = await importPkgData('@rocket.chat/fuselage-tokens', [
       'typography.mjs',
       'typography.js',
+      'dist/typography.json',
     ]);
-    if (hit && hit.value && hit.value.fontScales) {
+    // fuselage-tokens <0.34 names the key `fontScales`; >=0.34 names it `fontScale`.
+    const scales = hit?.value?.fontScales ?? hit?.value?.fontScale;
+    if (scales) {
       return {
         status: 'ok',
         source: hit.source,
-        data: Object.keys(hit.value.fontScales),
+        data: Object.keys(scales),
       };
     }
 
@@ -485,6 +507,7 @@ async function resolveBreakpoints() {
     const hit = await importPkgData('@rocket.chat/fuselage-tokens', [
       'breakpoints.mjs',
       'breakpoints.js',
+      'dist/breakpoints.json',
     ]);
     if (hit) {
       const v = hit.value;
@@ -726,7 +749,9 @@ async function resolveThemeColors() {
         unresolvedGroups.push(groupName);
         continue;
       }
-      const byTheme = hit.value?.[meta.dataKey];
+      // fuselage-tokens <0.34 wraps each file in `{ <dataKey>: { light, dark, … } }`;
+      // >=0.34 drops the wrapper and puts the themes at the top level.
+      const byTheme = hit.value?.[meta.dataKey] ?? hit.value;
       if (!byTheme || typeof byTheme !== 'object') {
         unresolvedGroups.push(groupName);
         continue;
@@ -852,7 +877,7 @@ async function resolveComponents() {
     const exports = getExportedSymbols(checker, sourceFile);
 
     const names = exports
-      .filter((s) => /^[A-Z]/.test(s.getName()) && isValueDeclaration(ts, s))
+      .filter((s) => /^[A-Z]/.test(s.getName()) && isValueDeclaration(ts, resolveAlias(ts, checker, s)))
       .map((s) => s.getName())
       .sort();
 
@@ -1316,7 +1341,7 @@ const RESERVED_MEMBERS = new Set([
 ]);
 
 /**
- * Extract companion symbols from a webpack CJS bundle file.
+ * Extract companion symbols from a CJS bundle file (webpack or Vite/rolldown).
  *
  * The bundle emits:
  *   varName = __webpack_require__(/*! @rocket.chat/pkg * / "@rocket.chat/pkg")
@@ -1338,15 +1363,23 @@ const RESERVED_MEMBERS = new Set([
 export function extractCompanionSymbolsFromBundle(bundleText, bundleBasename) {
   const importedBy = bundleBasename ?? 'bundle';
 
-  // Step 1: build varName → specifier map from __webpack_require__ calls
-  // Pattern: [const|let|var] varName = __webpack_require__(/*! @rc/pkg */ "...")
-  const reqRe = /(?:(?:const|let|var)\s+)?(\w+)\s*=\s*__webpack_require__\s*\(\s*\/\*!?\s*(@rocket\.chat\/[^\s*/]+)\s*\*\//g;
+  // Step 1: build varName → specifier map from the bundle's require calls.
+  // webpack (fuselage <0.90): [const|let|var] varName = __webpack_require__(/*! @rc/pkg */ "...")
+  // Vite/rolldown (>=0.90):   let varName = require("@rc/pkg");
+  // Bare package specifiers only: subpath requires (token JSON files) carry no
+  // named members and are checked by collectCompanionSubpaths instead.
+  const reqRes = [
+    /(?:(?:const|let|var)\s+)?(\w+)\s*=\s*__webpack_require__\s*\(\s*\/\*!?\s*(@rocket\.chat\/[^\s*/]+)\s*\*\//g,
+    /(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*["'](@rocket\.chat\/[^"'/]+)["']\s*\)/g,
+  ];
   /** @type {{ [varName: string]: string }} */
   const varToSpec = {};
-  let m;
-  while ((m = reqRe.exec(bundleText)) !== null) {
-    const [, varName, spec] = m;
-    if (!varToSpec[varName]) varToSpec[varName] = spec;
+  for (const reqRe of reqRes) {
+    let m;
+    while ((m = reqRe.exec(bundleText)) !== null) {
+      const [, varName, spec] = m;
+      if (!varToSpec[varName]) varToSpec[varName] = spec;
+    }
   }
 
   /** @type {{ [specifier: string]: Map<string, string> }} */
@@ -1383,9 +1416,30 @@ export function extractCompanionSymbolsFromBundle(bundleText, bundleBasename) {
 }
 
 /**
+ * Collect the `@rocket.chat/<pkg>/<subpath>` module specifiers a bundle loads
+ * (CJS `require("…")`, ESM `from "…"` / `import("…")`, webpack `/*! … *\/` comments).
+ * Fuselage loads token data this way (`@rocket.chat/fuselage-tokens/dist/*.json`);
+ * a companion release that lacks one of these files breaks Fuselage at load time.
+ *
+ * @param {string} bundleText
+ * @returns {{ pkg: string, subpath: string, spec: string }[]} sorted, unique
+ */
+export function collectCompanionSubpaths(bundleText) {
+  const re = /(?:require\(\s*|from\s*|import\(\s*|\/\*!?\s*)["']?(@rocket\.chat\/[\w.-]+)\/([\w.\/-]+?)["'\s*]/g;
+  const seen = new Map();
+  let m;
+  while ((m = re.exec(bundleText)) !== null) {
+    const [, pkg, subpath] = m;
+    const spec = `${pkg}/${subpath}`;
+    if (!seen.has(spec)) seen.set(spec, { pkg, subpath, spec });
+  }
+  return [...seen.values()].sort((a, b) => a.spec.localeCompare(b.spec));
+}
+
+/**
  * Locate fuselage's compiled JS files.
  *
- * Fuselage ships as CJS webpack bundles (dist/*.js). We prefer the development
+ * Fuselage ships CJS bundles (dist/*.js; webpack <0.90, Vite >=0.90). We prefer the development
  * build because it preserves readable symbol names; fall back to production.
  *
  * Returns an array of { path, basename } objects.
@@ -1396,7 +1450,7 @@ function fuselageJsFiles() {
     const pkgDir = dirname(pkgJsonPath);
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
 
-    // Prefer the known CJS webpack bundles (readable dev build first).
+    // Prefer the known CJS bundles (readable dev build first).
     // pkgJson.main may point to a small switcher (index.js) — check the
     // well-known bundle paths before falling back to main.
     const candidates = [
@@ -1454,6 +1508,7 @@ export async function reconcileCompanions() {
 
     // importedByMap: { [specifier]: Map<symbolName, importedByBasename> }
     const importedByMap = {}; // pkg -> Map<symbolName, importedByBasename>
+    const subpaths = new Map(); // spec -> { pkg, subpath, importedBy }
 
     for (const { path: filePath, basename } of jsFiles) {
       let text;
@@ -1466,8 +1521,12 @@ export async function reconcileCompanions() {
       // Fast skip: only parse if the file mentions @rocket.chat/
       if (!text.includes('@rocket.chat/')) continue;
 
+      for (const s of collectCompanionSubpaths(text)) {
+        if (!subpaths.has(s.spec)) subpaths.set(s.spec, { ...s, importedBy: basename });
+      }
+
       // Run BOTH extractors and union their results.
-      // extractCompanionSymbolsFromBundle: CJS webpack bundle (dot + bracket accesses).
+      // extractCompanionSymbolsFromBundle: CJS bundle (dot + bracket accesses).
       // collectNamedImportsFromSource: ESM AST (fires only when file has ESM import/export
       //   declarations; no-ops on CJS bundles because TS AST finds no such statements).
       const cjsExtracted = extractCompanionSymbolsFromBundle(text, basename);
@@ -1540,21 +1599,42 @@ export async function reconcileCompanions() {
       importedBy: importedByMap[companion]?.get(symbol) ?? 'unknown',
     }));
 
+    // ── Step 3: every companion subpath fuselage loads must resolve ────────────
+    // Resolved from fuselage's own directory so nested node_modules count. A
+    // companion that is not installed at all is a peer-install question (skipped,
+    // as in step 2); an installed companion that lacks the file is a version
+    // mismatch, reported as a missing `symbol` holding the subpath.
+    let subpathsResolved = 0;
+    const fuselageRequire = makeRequire(dirname(anchorRequire.resolve('@rocket.chat/fuselage/package.json')));
+    for (const { pkg, subpath, spec, importedBy } of subpaths.values()) {
+      try {
+        fuselageRequire.resolve(`${pkg}/package.json`);
+      } catch {
+        continue;
+      }
+      try {
+        fuselageRequire.resolve(spec);
+        subpathsResolved++;
+      } catch {
+        missing.push({ companion: pkg, symbol: subpath, importedBy });
+      }
+    }
+
     const totalExtracted = Object.values(importedByMap).reduce((n, m) => n + m.size, 0);
 
     const status = missing.length > 0 ? 'missing' : 'ok';
 
     let note;
-    if (totalExtracted === 0) {
+    if (totalExtracted === 0 && subpaths.size === 0) {
       note = isDevBundleAbsent
         ? 'only a minified/production bundle was scanned — static companion check has no coverage; rely on a runtime launch'
         : 'no companion symbols were extracted — static check has no coverage; rely on a runtime launch';
     }
 
     if (note !== undefined) {
-      return { status, fuselageVersion, missing, checked, skipped, note };
+      return { status, fuselageVersion, missing, checked, skipped, subpathsResolved, note };
     }
-    return { status, fuselageVersion, missing, checked, skipped };
+    return { status, fuselageVersion, missing, checked, skipped, subpathsResolved };
   } catch (err) {
     return { status: 'unavailable', reason: err.message, missing: [], checked: {}, skipped: {} };
   }
@@ -1636,7 +1716,7 @@ export async function resolveDeprecated() {
           // Skip names already captured by pair detection
           if (pairResults.some((p) => p.name === name)) continue;
           try {
-            const tags = sym.getJsDocTags?.() ?? [];
+            const tags = resolveAlias(ts, checker, sym).getJsDocTags?.() ?? [];
             const depTag = tags.find((t) => t.name === 'deprecated');
             if (!depTag) continue;
             // Try to extract a replacement from the tag text.
@@ -1690,6 +1770,70 @@ export async function resolveDeprecated() {
   }
 }
 
+/**
+ * Pure: pull the replacement out of a `@deprecated` tag text — the backticked
+ * span after "Use" ("Use `variant="primary"` instead." → `variant="primary"`),
+ * else null ("`small` is the default size." names no replacement).
+ *
+ * @param {string|null|undefined} text
+ * @returns {string|null}
+ */
+export function parseDeprecationReplacement(text) {
+  if (typeof text !== 'string') return null;
+  const m = text.match(/\buse\s+`([^`]+)`/i);
+  return m ? m[1] : null;
+}
+
+/**
+ * Resolve the props that Fuselage components mark `@deprecated` in their
+ * installed types (e.g. the boolean `Button` variants on 1.0). Only props
+ * declared inside an `@rocket.chat/*` package count, so React/DOM attribute
+ * deprecations never leak in.
+ *
+ * Returns { status, source?, reason?, data: [{ component, prop, replacement, note }] }.
+ * Never throws.
+ */
+export async function resolveDeprecatedProps() {
+  try {
+    const ts = loadTypeScript();
+    if (!ts) return { ...TS_DEGRADED, data: [] };
+    const entry = resolveTypesEntry('@rocket.chat/fuselage');
+    const prog = entry ? getTsProgram(entry.path) : null;
+    if (!prog) {
+      return { status: 'unavailable', reason: '@rocket.chat/fuselage types not resolvable', data: [] };
+    }
+    const { checker, sourceFile } = prog;
+    const data = [];
+    for (const sym of getExportedSymbols(checker, sourceFile)) {
+      const component = sym.getName();
+      if (!/^[A-Z]/.test(component)) continue;
+      const target = resolveAlias(ts, checker, sym);
+      if (!isValueDeclaration(ts, target)) continue;
+      const sig = checker.getTypeOfSymbol(target).getCallSignatures()[0];
+      const propsParam = sig?.getParameters()[0];
+      if (!propsParam) continue;
+      const propsType = checker.getTypeOfSymbol(propsParam);
+      for (const prop of checker.getPropertiesOfType(propsType)) {
+        const file = prop.getDeclarations?.()?.[0]?.getSourceFile().fileName ?? '';
+        if (!file.includes('@rocket.chat/')) continue;
+        const tag = prop.getJsDocTags(checker).find((t) => t.name === 'deprecated');
+        if (!tag) continue;
+        const text = Array.isArray(tag.text) ? tag.text.map((p) => p.text).join('') : tag.text;
+        data.push({
+          component,
+          prop: prop.getName(),
+          replacement: parseDeprecationReplacement(text),
+          note: (text ?? '').trim(),
+        });
+      }
+    }
+    data.sort((a, b) => a.component.localeCompare(b.component) || a.prop.localeCompare(b.prop));
+    return { status: 'ok', source: entry.source, data };
+  } catch (err) {
+    return { status: 'unavailable', reason: `deprecated-props resolver error: ${err.message}`, data: [] };
+  }
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
@@ -1720,16 +1864,27 @@ export async function resolveCategory(category) {
       return resolveHooks();
     case 'deprecated':
       return resolveDeprecated();
-    case 'spacing':
+    case 'spacing': {
+      // fuselage-tokens ships the scale as data only in newer releases.
+      const hit = await importPkgData('@rocket.chat/fuselage-tokens', ['dist/spacing.json']);
+      if (hit && Object.keys(hit.value).length > 0) {
+        return { status: 'ok', source: hit.source, data: Object.keys(hit.value) };
+      }
       return {
         status: 'rule',
-        data: "Spacing uses the x<N> token scale where N is pixels: the Box margin/padding transform matches /^(neg-|-)?x(\\d+)$/ and emits (N/16)rem, so x16=1rem=16px, x24=1.5rem=24px, x4=4px. Negative via neg-x<N>. A bare number prop (e.g. p={24}) emits '24px' — identical to x24. Type gate is authoritative for valid spacing tokens.",
+        data: "Spacing uses the x<N> token scale where N is pixels (x16 = 16px); negatives use neg-x<N>. A bare number prop (e.g. padding={24}) is pixels too. The installed fuselage-tokens ships no spacing data file, so the type gate is authoritative for valid spacing tokens.",
       };
-    case 'radius':
+    }
+    case 'radius': {
+      const hit = await importPkgData('@rocket.chat/fuselage-tokens', ['dist/border.json']);
+      if (hit && hit.value.radius && Object.keys(hit.value.radius).length > 0) {
+        return { status: 'ok', source: hit.source, data: Object.keys(hit.value.radius) };
+      }
       return {
         status: 'rule',
-        data: 'Border radius is permissive (CSSProperties[\'borderRadius\']); semantic convention is \'none\'|\'full\'|x<N> but this is not enforced by types. Validate via design system conventions.',
+        data: "The installed fuselage-tokens ships no border data file. Read the installed `borderRadius` prop type: older Fuselage accepts any CSS value (convention: 'none' | 'full' | x<N>); the type gate is authoritative.",
       };
+    }
     default:
       return { status: 'unavailable', reason: `Unknown category: ${category}`, data: [] };
   }
@@ -1897,9 +2052,10 @@ export async function main() {
   // ── deprecated mode ────────────────────────────────────────────────────────
   if (categoryArg === 'deprecated') {
     const result = await resolveDeprecated();
+    const propsResult = await resolveDeprecatedProps();
 
     if (jsonMode) {
-      process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+      process.stdout.write(JSON.stringify({ ...result, props: propsResult }, null, 2) + '\n');
       return;
     }
 
@@ -1914,6 +2070,16 @@ export async function main() {
       for (const { name, replacement, reason } of result.data) {
         const replacementStr = replacement ? replacement : '(unknown — check Fuselage Storybook/docs)';
         process.stdout.write(`  ${name} → ${replacementStr}  (${reason})\n`);
+      }
+    }
+    process.stdout.write('─── deprecated props ─────────────────────────────────\n');
+    if (propsResult.status !== 'ok') {
+      process.stdout.write(`unavailable: ${propsResult.reason ?? propsResult.status}\n`);
+    } else if (propsResult.data.length === 0) {
+      process.stdout.write('no deprecated props detected\n');
+    } else {
+      for (const { component, prop, replacement, note } of propsResult.data) {
+        process.stdout.write(`  <${component} ${prop}> → ${replacement ?? note}\n`);
       }
     }
     process.stdout.write('══════════════════════════════════════════════════════\n');
@@ -2037,7 +2203,8 @@ export async function main() {
     if (result.status === 'ok') {
       process.stdout.write(
         `✓ ok   all ${totalImports} imported companion symbols are exported by the installed versions` +
-          ` (${checkedEntries.length} companion${checkedEntries.length !== 1 ? 's' : ''} checked)\n`,
+          ` (${checkedEntries.length} companion${checkedEntries.length !== 1 ? 's' : ''} checked)` +
+          `; ${result.subpathsResolved ?? 0} companion module files resolved\n`,
       );
       return; // exit 0
     }

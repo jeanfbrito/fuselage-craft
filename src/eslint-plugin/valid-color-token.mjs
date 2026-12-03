@@ -37,7 +37,7 @@ function isRawOrDynamic(value) {
  *
  * Returns:
  *   colorValid      Set<string>  — valid bare names for color=
- *   bgValid         Set<string>  — valid bare AND full names for bg=/backgroundColor=
+ *   bgValid         Set<string>  — valid bare AND full names for backgroundColor= (and its pre-0.83 alias bg=)
  *   borderColorValid Set<string> — valid bare names for borderColor=
  */
 function buildSets(palette) {

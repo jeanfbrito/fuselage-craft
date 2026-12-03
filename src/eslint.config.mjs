@@ -163,6 +163,8 @@ export default [
       // The authoritative check is always via run-gate.mjs.
       // Severity WARN: deprecated-but-valid is advisory; never fails the gate.
       'fuselage-craft-gate/no-deprecated-fuselage-export': 'warn',
+      // Same contract: no-op until run-gate.mjs injects resolveDeprecatedProps().data.
+      'fuselage-craft-gate/no-deprecated-fuselage-prop': 'warn',
     },
   },
 ];

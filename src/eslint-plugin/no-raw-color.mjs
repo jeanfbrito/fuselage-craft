@@ -67,13 +67,13 @@ export default {
     type: 'problem',
     docs: {
       description:
-        'Disallow literal color values in JSX/style/CSS contexts. Use Box color=/bg= semantic token names instead.',
+        'Disallow literal color values in JSX/style/CSS contexts. Use Box color=/backgroundColor= semantic token names instead.',
       recommended: true,
     },
     schema: [],
     messages: {
       noRawColor:
-        'Literal color value detected. Use a Box `color=` or `bg=` semantic token name (e.g. color="default") so the value resolves from the Fuselage design system at runtime.',
+        'Literal color value detected. Use a Box `color=` or `backgroundColor=` semantic token name (e.g. color="default") so the value resolves from the Fuselage design system at runtime.',
     },
   },
 
