@@ -71,7 +71,7 @@ Generated or modified product code MUST:
 - **Reach for the component first.** Fuselage component → then `Box` with semantic props
   → never raw styled DOM. Never hand-roll a Button, Modal, input label, or error that
   Fuselage ships (`<Button variant='primary'>`, not a styled `<button>`). Before 0.85, the
-  variant is the boolean `<Button primary>`.
+  variant is the boolean `<Button primary>`; 1.x deprecates it, and 2.0 removes it.
 - **Style only `Box`. Compose everything else.** To space, size or color another component,
   place it in a `Box` (or, on ≥1.0, a `Stack`) and let the container's `gap` lay it out, or
   use a variation the component declares. Set text with `Text` (≥1.0) or a `Box` with
@@ -127,7 +127,7 @@ Fuselage loads. A failure there means the app will not start, even with green ty
 | Literal `border-radius` px                                                                  | `borderRadius=` scale name                                              |
 | Hand-rolled `<button>` / styled `<div>` button                                              | `<Button variant='primary'\|'secondary'\|'danger'\|...>`                |
 | Box styling props, free `is`, or a `css` / array `className` on a non-`Box` component _(type gate, ≥1.0)_ | a `Box` / `Stack` wrapper with `gap`, the component's own variation, `useStyle` for a class |
-| Deprecated prop (e.g. boolean `<Button primary>` on ≥1.0)                                    | the replacement its `@deprecated` JSDoc names (`variant=`, `size=`)     |
+| Deprecated prop (e.g. boolean `<Button primary>` on 1.x; removed in 2.0, a type error)       | the replacement its `@deprecated` JSDoc names (`variant=`, `size=`)     |
 | Hand-wired `<label>` + `<input>`                                                            | `<Field>` + `<FieldLabel>` + `<FieldRow>`                               |
 | Literal media query / breakpoint px                                                         | `useBreakpoints` / `useMediaQuery`                                      |
 | Deprecated Fuselage export (e.g. `*Legacy` when the base exists, or marked `@deprecated`)   | the current base component (check the Fuselage Storybook/docs)          |

@@ -91,7 +91,7 @@ real component first:
 | Literal `border-radius` px | `borderRadius=` scale name |
 | Hand-rolled `<button>` / `<a>`-as-button / styled `<div>` button | `<Button variant='primary'\|'secondary'\|'danger'>` |
 | Box styling props on a non-`Box` component _(type gate, ≥1.0)_ | a `Box` / `Stack` wrapper with `gap`, or the component's own variation |
-| Deprecated prop (e.g. boolean `<Button primary>` on ≥1.0) | the replacement its `@deprecated` JSDoc names |
+| Deprecated prop (e.g. boolean `<Button primary>` on 1.x; removed in 2.0, a type error) | the replacement its `@deprecated` JSDoc names |
 | Hand-wired `<label>` + `<input>` | `<Field>` + `<FieldLabel>` + `<FieldRow>` |
 | Literal media query / breakpoint px | `useBreakpoints` / `useMediaQuery` |
 | Deprecated Fuselage export (e.g. `*Legacy` when the base exists, or marked `@deprecated`) | the current base component (check the Fuselage Storybook/docs) |

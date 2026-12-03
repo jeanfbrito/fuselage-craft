@@ -22,6 +22,7 @@ const suites = [
   './resolve-theme-colors.test.mjs',
   './resolve-categories.test.mjs',
   './reconcile-companions.test.mjs',
+  './resolve-pkg-json.test.mjs',
   './no-deprecated-fuselage-export.test.mjs',
   './no-deprecated-fuselage-prop.test.mjs',
   './audit-snapshot.test.mjs',

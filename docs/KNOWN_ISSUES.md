@@ -3,10 +3,12 @@
 Permanent platform/dependency constraints for fuselage-craft. Each entry: status, workaround,
 affected files, reference.
 
-## fuselage 1.0.0 does not load with fuselage-tokens 0.36.0 (the npm `latest` pair)
+## fuselage 1.0.0 does not load with fuselage-tokens 0.36.0
 
-- Status: OPEN upstream, fix proposed in RocketChat/Rocket.Chat#43924 (patch changeset for
-  fuselage-tokens; needs a backport to `release-9.0.1`). Workaround in the fixture.
+- Status: fixed for new installs by fuselage 2.0.0 (Rocket.Chat 9.1.0), which declares
+  `fuselage-tokens@^0.37.0`; `0.37.0` ships `dist/spacing.json`. Still OPEN for consumers that
+  stay on fuselage 1.0.x: fix proposed in RocketChat/Rocket.Chat#43924 (patch changeset for
+  fuselage-tokens; needs a backport to `release-9.0.1`).
 - Detail: `@rocket.chat/fuselage@1.0.0` loads `@rocket.chat/fuselage-tokens/dist/spacing.json`
   and declares `"@rocket.chat/fuselage-tokens": "^0.36.0"`. The `0.36.0` on npm was published
   from the old RocketChat/fuselage repo and has no `spacing.json`. The Rocket.Chat monorepo
@@ -19,27 +21,28 @@ affected files, reference.
 - Workaround: pin the tokens to the release fuselage was built with, with an npm override:
   `"@rocket.chat/fuselage-tokens": "0.36.0-rc.0"` in `dependencies` and
   `"overrides": { "@rocket.chat/fuselage-tokens": "$@rocket.chat/fuselage-tokens" }`.
-  `0.36.0-rc.0` is `0.36.0` plus the `spacing.*` files. `fixtures/consumer/package.json` does this.
-- Remove the workaround when a fuselage release declares a fuselage-tokens range whose
-  resolved version ships every `dist/*.json` file the bundle loads (`check-companions` passes
-  without the override).
-- Affected files: `fixtures/consumer/package.json`, `adapters/claude-code/reference/upgrade.md`.
+  `0.36.0-rc.0` is `0.36.0` plus the `spacing.*` files. Or upgrade to fuselage 2.0, which
+  needs no override. The fixture moved to 2.0.0 in Dec 2026 and dropped the override.
+- Affected files: `adapters/claude-code/reference/upgrade.md`.
 - Reference: verified Nov 2026 against @rocket.chat/fuselage 1.0.0, fuselage-tokens 0.36.0 /
-  0.36.0-rc.0 / 0.37.0-rc.0 tarballs.
+  0.36.0-rc.0 / 0.37.0-rc.0 tarballs; Dec 2026 against fuselage 2.0.0 + fuselage-tokens 0.37.0
+  (`check-companions` passes with no override).
 - Runtime proof: with the override, Box, Button (`variant` / `size`), IconButton,
   Field + TextInput, Stack + Text and Margins + Tag render in jsdom with no React errors.
   Without it, the same render stops at the `spacing.json` require.
 
 ## fuselage 1.0 cannot load without a DOM
 
-- Status: upstream behavior. No workaround in this repo.
+- Status: fixed upstream in fuselage 2.0.0 (a plain `require` in Node loads all exports).
+  Affects consumers on 1.0.x only. No workaround in this repo.
 - Detail: the 1.0 bundle reads `window.document` at module load (the `OwnerDocument`
   context default). A plain Node import, or server-side rendering with
   `react-dom/server`, fails with `ReferenceError: window is not defined`. Tests that import
   Fuselage need a DOM environment (jsdom or happy-dom) set up before the import.
 - Why it matters: `fuselage-gate` does not import Fuselage, so the gate is not affected.
   A consumer that renders on the server or tests in a plain `node` environment is affected.
-- Reference: verified Nov 2026 against @rocket.chat/fuselage 1.0.0, Node 22.20.0.
+- Reference: verified Nov 2026 against @rocket.chat/fuselage 1.0.0, Node 22.20.0; Dec 2026
+  against 2.0.0 (loads in plain Node).
 
 ## Companion check has no coverage on minified-only fuselage installs
 
@@ -65,7 +68,9 @@ affected files, reference.
   `collectCompanionSubpaths`, `reconcileCompanions`), `src/run-gate.mjs`,
   `adapters/claude-code/reference/upgrade.md`.
 - Reference: verified May 2026 against @rocket.chat/fuselage 0.78.0 dist bundles and Nov 2026
-  against 1.0.0 (20 symbols, 12 module files).
+  against 1.0.0 (20 symbols, 12 module files) and 2.0.0 (19 symbols over 3 companions, 12
+  module files). From 2.0, `@rocket.chat/memo` and `css-in-js` have an `exports` map without
+  `./package.json`; `resolvePkgJson` (`src/resolve.mjs`) handles that, else both are skipped.
 
 ## Companions without a types entry cannot be reconciled (e.g. @rocket.chat/icons)
 
@@ -101,4 +106,6 @@ affected files, reference.
   Storybook/docs. Pair `grep '*Legacy'` with Fuselage's official deprecation notices.
 - Affected files: `src/eslint-plugin/no-deprecated-fuselage-export.mjs`, `adapters/claude-code/SKILL.md`.
 - Reference: verified May 2026 against @rocket.chat/fuselage 0.78.0; Nov 2026 against 1.0.0
-  (`SelectLegacy`, `AutoComplete`, `AutoCompleteProps` resolved).
+  (`SelectLegacy`, `AutoComplete`, `AutoCompleteProps` resolved); Dec 2026 against 2.0.0
+  (same three exports; no deprecated props, because 2.0 removed the boolean `Button` /
+  `IconButton` / `Menu` props outright, so the type gate reports them).

@@ -78,11 +78,31 @@ const anchor = findConsumerRoot(cwd) ?? cwd;
 const anchorRequire = makeRequire(anchor);
 
 /**
+ * Path of an installed package's package.json, as seen from `req`. Throws when
+ * the package is not installed. `req.resolve('<pkg>/package.json')` alone fails
+ * with ERR_PACKAGE_PATH_NOT_EXPORTED when the package's `exports` map omits
+ * `./package.json` (@rocket.chat/memo and css-in-js since fuselage 2.0), so on
+ * that error search the node_modules lookup paths directly.
+ */
+export function resolvePkgJson(pkg, req = anchorRequire) {
+  try {
+    return req.resolve(`${pkg}/package.json`);
+  } catch (err) {
+    if (err?.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw err;
+    for (const dir of req.resolve.paths(pkg) ?? []) {
+      const p = join(dir, pkg, 'package.json');
+      if (existsSync(p)) return p;
+    }
+    throw err;
+  }
+}
+
+/**
  * Whether @rocket.chat/fuselage is resolvable from the anchor.
  */
 function fuselageInstalled() {
   try {
-    anchorRequire.resolve('@rocket.chat/fuselage/package.json');
+    resolvePkgJson('@rocket.chat/fuselage');
     return true;
   } catch {
     return false;
@@ -94,7 +114,7 @@ function fuselageInstalled() {
  */
 function readPackageVersion(pkgName) {
   try {
-    const pkgJson = anchorRequire(`${pkgName}/package.json`);
+    const pkgJson = JSON.parse(readFileSync(resolvePkgJson(pkgName), 'utf8'));
     if (pkgJson && pkgJson.version) return pkgJson.version;
   } catch {
     // not installed
@@ -174,7 +194,7 @@ const TS_DEGRADED = {
  */
 function resolveTypesEntry(pkg) {
   try {
-    const pkgJsonPath = anchorRequire.resolve(`${pkg}/package.json`);
+    const pkgJsonPath = resolvePkgJson(pkg);
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
     const typesField = pkgJson.types || pkgJson.typings;
     if (typesField) {
@@ -383,7 +403,7 @@ function extractUnionFromType(type) {
 async function importPkgData(pkg, files) {
   const candidates = [];
   try {
-    const pkgDir = dirname(anchorRequire.resolve(`${pkg}/package.json`));
+    const pkgDir = dirname(resolvePkgJson(pkg));
     for (const f of files) candidates.push([join(pkgDir, f), 'node_modules (data)']);
   } catch {
     // not resolvable via node_modules (PnP / not installed)
@@ -411,7 +431,7 @@ async function importPkgData(pkg, files) {
  */
 function readPkgJson(pkg, relPath) {
   try {
-    const pkgDir = dirname(anchorRequire.resolve(`${pkg}/package.json`));
+    const pkgDir = dirname(resolvePkgJson(pkg));
     const abs = join(pkgDir, relPath);
     if (!existsSync(abs)) return null;
     const value = JSON.parse(readFileSync(abs, 'utf8'));
@@ -1446,7 +1466,7 @@ export function collectCompanionSubpaths(bundleText) {
  */
 function fuselageJsFiles() {
   try {
-    const pkgJsonPath = anchorRequire.resolve('@rocket.chat/fuselage/package.json');
+    const pkgJsonPath = resolvePkgJson('@rocket.chat/fuselage');
     const pkgDir = dirname(pkgJsonPath);
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
 
@@ -1605,10 +1625,10 @@ export async function reconcileCompanions() {
     // as in step 2); an installed companion that lacks the file is a version
     // mismatch, reported as a missing `symbol` holding the subpath.
     let subpathsResolved = 0;
-    const fuselageRequire = makeRequire(dirname(anchorRequire.resolve('@rocket.chat/fuselage/package.json')));
+    const fuselageRequire = makeRequire(dirname(resolvePkgJson('@rocket.chat/fuselage')));
     for (const { pkg, subpath, spec, importedBy } of subpaths.values()) {
       try {
-        fuselageRequire.resolve(`${pkg}/package.json`);
+        resolvePkgJson(pkg, fuselageRequire);
       } catch {
         continue;
       }

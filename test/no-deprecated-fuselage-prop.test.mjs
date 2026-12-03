@@ -89,10 +89,12 @@ tester.run('no-deprecated-fuselage-prop', rule, {
   });
   const { props } = JSON.parse(out);
   assert.equal(props.status, 'ok', `deprecated props unavailable: ${props.reason}`);
-  assert.ok(
-    props.data.some((d) => d.component === 'Button' && d.prop === 'primary' && d.replacement),
-    'fixture Fuselage must report Button.primary as deprecated with a replacement',
-  );
+  // Fuselage 2.0 removed the deprecated boolean Button/IconButton/Menu props, so the
+  // list can be empty; it must still be well-formed. (On 1.0 it held Button.primary.)
+  assert.ok(Array.isArray(props.data), 'deprecated props must be an array');
+  for (const d of props.data) {
+    assert.ok(typeof d.component === 'string' && typeof d.prop === 'string', `malformed entry: ${JSON.stringify(d)}`);
+  }
 }
 
 console.log('no-deprecated-fuselage-prop: all tests passed');

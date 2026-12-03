@@ -183,7 +183,11 @@ automatically on re-run.
    `fuselage`, `fuselage-forms` and `fuselage-hooks` moved from RocketChat/fuselage into the
    RocketChat/Rocket.Chat monorepo (fuselage after 0.96.0); the old repo's changelog stops at
    the move. Read the entries covering the hop's version range. BREAKING sections state the intended
-   migration. There is no official codemod — apply the migration manually based on what the prose
+   migration. Read the "Breaking for npm consumers" prose even when the type gate passes: some
+   breaks change only runtime behavior. For example, from fuselage 2.0 a consumer class such as
+   `is-hovered` or `disabled` no longer forces a component's visual state, and a direct child of
+   `AnimatedVisibility` must forward `className` and `onAnimationEnd`. Search the code for each
+   such pattern. There is no official codemod — apply the migration manually based on what the prose
    describes.
 
 3. **Type-driven fix.** When the diff and changelog are ambiguous, the new Fuselage type

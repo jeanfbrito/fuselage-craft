@@ -44,7 +44,7 @@ export default [
 | `prefer-button` | warn | Raw `<button>` or `<a>`-as-button (`href="#"`/`javascript:`, `onClick` without `href`, `role="button"`) — use Fuselage `<Button>` |
 | `valid-color-token` | error | Invalid / double-prefixed Fuselage color token names — **needs the live palette via [`fuselage-gate`](cli.md)** |
 | `no-deprecated-fuselage-export` | warn | A deprecated Fuselage import (`*Legacy` when the base exists, or an export marked `@deprecated`) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
-| `no-deprecated-fuselage-prop` | warn | A prop that the installed Fuselage marks `@deprecated` on a component imported from `@rocket.chat/fuselage*` (for example `<Button primary>` on 1.0) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
+| `no-deprecated-fuselage-prop` | warn | A prop that the installed Fuselage marks `@deprecated` on a component imported from `@rocket.chat/fuselage*` (for example `<Button primary>` on 1.x; 2.0 removes it, so the type gate reports it there) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
 
 ## Resolver-injected rules (`valid-color-token`, `no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`)
 
