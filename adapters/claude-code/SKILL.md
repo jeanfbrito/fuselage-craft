@@ -152,6 +152,7 @@ Fuselage loads. A failure there means the app will not start, even with green ty
 | Deprecated prop (e.g. boolean `<Button primary>` on 1.x; removed in 2.0, a type error)       | the replacement its `@deprecated` JSDoc names (`variant=`, `size=`)     |
 | Hand-wired `<label>` + `<input>`                                                            | `<Field>` + `<FieldLabel>` + `<FieldRow>`                               |
 | Literal media query / breakpoint px                                                         | `useBreakpoints` / `useMediaQuery`                                      |
+| Raw `Box` / `Stack` / `div` laying out a screen _(warn, audit trend)_                       | a container named for its role, in a `layout/` folder next to the screen|
 | Deprecated Fuselage export (e.g. `*Legacy` when the base exists, or marked `@deprecated`)   | the current base component (check the Fuselage Storybook/docs)          |
 | Component/prop not in the installed types                                                   | nothing - see "When the system lacks it"                                |
 | State conveyed by color alone                                                               | color + weight / icon / text                                            |

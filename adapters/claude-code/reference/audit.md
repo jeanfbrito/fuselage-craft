@@ -78,6 +78,8 @@ Density makes scores comparable across targets of any size — thresholds live o
 3. **Compositional completeness** — `fuselage-craft-gate/require-field-wrapper` + `fuselage-craft-gate/valid-color-token`
 4. **Companion coverage** — `companions.missing.length` from the snapshot
 
+**Layout debt (reported, not scored).** `fuselage-craft-gate/no-raw-layout` counts the raw layout elements in screen files (`views/`, `screens/`, `pages/`, never `layout/`): each one is a place where a named container is missing. A screen can hold many, so a density score would hide the four dimensions above. Report the count, the screens with the most, and the change since the previous snapshot. A rise is a regression. A fall means containers took their place.
+
 **Total to severity:**
 
 - **13–16** = **P3** (clean, minor polish only)

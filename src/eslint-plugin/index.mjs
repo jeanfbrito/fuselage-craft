@@ -15,6 +15,7 @@ import preferButton from './prefer-button.mjs';
 import validColorToken from './valid-color-token.mjs';
 import noDeprecatedFuselageExport from './no-deprecated-fuselage-export.mjs';
 import noDeprecatedFuselageProp from './no-deprecated-fuselage-prop.mjs';
+import noRawLayout from './no-raw-layout.mjs';
 
 export default {
   meta: {
@@ -31,5 +32,6 @@ export default {
     'valid-color-token': validColorToken,
     'no-deprecated-fuselage-export': noDeprecatedFuselageExport,
     'no-deprecated-fuselage-prop': noDeprecatedFuselageProp,
+    'no-raw-layout': noRawLayout,
   },
 };

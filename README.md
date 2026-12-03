@@ -94,6 +94,7 @@ real component first:
 | Deprecated prop (e.g. boolean `<Button primary>` on 1.x; removed in 2.0, a type error) | the replacement its `@deprecated` JSDoc names |
 | Hand-wired `<label>` + `<input>` | `<Field>` + `<FieldLabel>` + `<FieldRow>` |
 | Literal media query / breakpoint px | `useBreakpoints` / `useMediaQuery` |
+| Raw `Box` / `Stack` / `div` laying out a screen _(warn, counted in the audit trend)_ | a container named for its role, kept in a `layout/` folder next to the screen |
 | Deprecated Fuselage export (e.g. `*Legacy` when the base exists, or marked `@deprecated`) | the current base component (check the Fuselage Storybook/docs) |
 | Component / prop not in the installed types | surface as a Fuselage extension, don't hand-roll |
 | State conveyed by color alone | color + weight / icon / text |
