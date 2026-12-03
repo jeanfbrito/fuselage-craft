@@ -192,9 +192,9 @@ const TS_DEGRADED = {
  * Uses ONLY the installed package's types field (consumer node_modules .d.ts).
  * Returns { path, source } or null.
  */
-function resolveTypesEntry(pkg) {
+function resolveTypesEntry(pkg, req = anchorRequire) {
   try {
-    const pkgJsonPath = resolvePkgJson(pkg);
+    const pkgJsonPath = resolvePkgJson(pkg, req);
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
     const typesField = pkgJson.types || pkgJson.typings;
     if (typesField) {
@@ -1574,12 +1574,16 @@ export async function reconcileCompanions() {
     const exportsByCompanion = {};
     const checked = {};
     const skipped = {};
+    // Resolve companions from fuselage's own directory, as Node does when fuselage
+    // loads them: a nested node_modules copy (version conflict, or pnpm's strict
+    // layout) is the one that runs, not the copy the consumer root sees.
+    const fuselageRequire = makeRequire(dirname(resolvePkgJson('@rocket.chat/fuselage')));
 
     for (const [companionPkg, symbolMap] of Object.entries(importedByMap)) {
       const importedNames = [...symbolMap.keys()];
       importsByCompanion[companionPkg] = importedNames;
 
-      const companionEntry = resolveTypesEntry(companionPkg);
+      const companionEntry = resolveTypesEntry(companionPkg, fuselageRequire);
       if (!companionEntry) {
         // Not installed or no types field → skip rather than false-positive every import
         skipped[companionPkg] = 'companion not installed or no types';
@@ -1625,7 +1629,6 @@ export async function reconcileCompanions() {
     // as in step 2); an installed companion that lacks the file is a version
     // mismatch, reported as a missing `symbol` holding the subpath.
     let subpathsResolved = 0;
-    const fuselageRequire = makeRequire(dirname(resolvePkgJson('@rocket.chat/fuselage')));
     for (const { pkg, subpath, spec, importedBy } of subpaths.values()) {
       try {
         resolvePkgJson(pkg, fuselageRequire);

@@ -23,6 +23,7 @@ const suites = [
   './resolve-categories.test.mjs',
   './reconcile-companions.test.mjs',
   './resolve-pkg-json.test.mjs',
+  './resolve-fake-consumer.test.mjs',
   './no-deprecated-fuselage-export.test.mjs',
   './no-deprecated-fuselage-prop.test.mjs',
   './audit-snapshot.test.mjs',
