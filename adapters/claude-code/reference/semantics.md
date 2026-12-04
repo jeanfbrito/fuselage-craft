@@ -60,6 +60,14 @@ use-time from the installed compiled CSS — do not invent durations.
   `node_modules/@rocket.chat/icons/dist/svg/*.svg` (the font is built from
   these). When custom artwork must align with a glyph's internal geometry,
   derive coordinates from the SVG source, not from screenshots.
+- **`Callout` `title` is one line**: `.rcx-callout__title` is `nowrap` with an
+  ellipsis. A sentence there ends in "…" and loses its second half. Put a
+  short heading in `title` (or none) and the sentence in the children.
+- **`MessageBody` numbers list items from their `value` attribute**:
+  `ol > li::before { content: attr(value) "." }`. A Markdown renderer that
+  writes a bare `<li>` (marked does) shows no numbers: write
+  `<li value="n">` from the list's start. Its lists also have no hanging
+  indent, so a long wrapped item runs under its marker.
 - **`IconButton` square sizes** come from `rcx-button--<size>-square` rules
   in the compiled CSS (`medium`/`small`/`tiny`) — resolve the actual pixel
   values there when custom chrome must match; do not assume.

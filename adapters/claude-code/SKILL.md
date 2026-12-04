@@ -131,7 +131,9 @@ that no literal values were used, but it cannot prove the _preferred_, non-depre
 was chosen. For component-choice and deprecation questions, consult the installed Fuselage's
 **Storybook and docs** as the source of truth, and run `fuselage-resolve deprecated` (lists
 deprecated exports and deprecated component props with their replacements). The lint gate
-warns on both (`no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`).
+warns on both (`no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`). It also
+warns on a workaround comment that names a Fuselage version already installed
+(`no-stale-version-workaround`): act on it in the same change.
 
 The **companion gate** runs with them: it checks that the installed `fuselage-hooks`,
 `fuselage-tokens` and other companions export every symbol and data file the installed

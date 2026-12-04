@@ -74,7 +74,7 @@ Density makes scores comparable across targets of any size — thresholds live o
 **Dimensions:**
 
 1. **Literal density** — `fuselage-craft-gate/no-raw-color` + `fuselage-craft-gate/no-literal-dimension` + `fuselage-craft-gate/no-literal-shadow` + `fuselage-craft-gate/no-literal-media-query`
-2. **Deprecated API** — `fuselage-craft-gate/no-deprecated-fuselage-export` + `fuselage-craft-gate/no-deprecated-fuselage-prop` + `fuselage-craft-gate/prefer-button` + `fuselage-craft-gate/prefer-box`
+2. **Deprecated API** — `fuselage-craft-gate/no-deprecated-fuselage-export` + `fuselage-craft-gate/no-deprecated-fuselage-prop` + `fuselage-craft-gate/no-stale-version-workaround` + `fuselage-craft-gate/prefer-button` + `fuselage-craft-gate/prefer-box`
 3. **Compositional completeness** — `fuselage-craft-gate/require-field-wrapper` + `fuselage-craft-gate/valid-color-token`
 4. **Companion coverage** — `companions.missing.length` from the snapshot
 

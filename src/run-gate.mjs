@@ -148,6 +148,16 @@ async function loadLiveDeprecated() {
 
 // ─── Lint gate ────────────────────────────────────────────────────────────────
 
+// Installed versions by short name, for no-stale-version-workaround. Missing packages are left out.
+function installedVersions() {
+  const versions = {};
+  for (const name of ['fuselage', 'icons', 'fuselage-tokens', 'fuselage-hooks', 'fuselage-forms']) {
+    const version = readPackageVersion(`@rocket.chat/${name}`);
+    if (/^\d/.test(version)) versions[name] = version;
+  }
+  return versions;
+}
+
 async function runLintGate(fuselageControls, livePalette, liveDeprecated) {
   // Build rule options for require-field-wrapper.
   // If we have a live control list, merge it with the raw-HTML defaults.
@@ -169,6 +179,10 @@ async function runLintGate(fuselageControls, livePalette, liveDeprecated) {
   }
   if (liveDeprecated?.exports.length > 0) {
     overrideRules['fuselage-craft-gate/no-deprecated-fuselage-export'] = ['warn', { deprecated: liveDeprecated.exports }];
+  }
+  const installed = installedVersions();
+  if (Object.keys(installed).length > 0) {
+    overrideRules['fuselage-craft-gate/no-stale-version-workaround'] = ['warn', { installed }];
   }
   if (liveDeprecated?.props.length > 0) {
     overrideRules['fuselage-craft-gate/no-deprecated-fuselage-prop'] = ['warn', { deprecatedProps: liveDeprecated.props }];

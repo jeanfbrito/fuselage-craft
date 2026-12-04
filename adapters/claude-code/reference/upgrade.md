@@ -125,6 +125,10 @@ fuselage-gate 'src/**/*.{ts,tsx}'
 ```
 
 Capture full output. Every type error and lint error is a broken site caused by this hop.
+Every `no-stale-version-workaround` warning is a workaround comment that names a version this
+hop reached: do what the comment says for that version, or delete the workaround, in this hop.
+The hop's other checks stay green while such code works against the new version (an image
+viewer kept its arrows swapped after an icons 0.53 hop).
 
 ### 5. Branch on error volume
 

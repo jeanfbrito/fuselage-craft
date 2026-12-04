@@ -165,6 +165,9 @@ export default [
       'fuselage-craft-gate/no-deprecated-fuselage-export': 'warn',
       // Same contract: no-op until run-gate.mjs injects resolveDeprecatedProps().data.
       'fuselage-craft-gate/no-deprecated-fuselage-prop': 'warn',
+      // Same contract: no-op until run-gate.mjs injects the installed versions.
+      // WARN: a stale workaround is a follow-up for the upgrade, not a broken build.
+      'fuselage-craft-gate/no-stale-version-workaround': 'warn',
     },
   },
   {

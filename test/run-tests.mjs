@@ -27,6 +27,7 @@ const suites = [
   './no-deprecated-fuselage-export.test.mjs',
   './no-deprecated-fuselage-prop.test.mjs',
   './no-raw-layout.test.mjs',
+  './no-stale-version-workaround.test.mjs',
   './audit-snapshot.test.mjs',
   './ignore-filter.test.mjs',
   './critique-ignore.test.mjs',

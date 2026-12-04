@@ -46,11 +46,12 @@ export default [
 | `no-deprecated-fuselage-export` | warn | A deprecated Fuselage import (`*Legacy` when the base exists, or an export marked `@deprecated`) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
 | `no-deprecated-fuselage-prop` | warn | A prop that the installed Fuselage marks `@deprecated` on a component imported from `@rocket.chat/fuselage*` (for example `<Button primary>` on 1.x; 2.0 removes it, so the type gate reports it there) — **needs the live deprecated set via [`fuselage-gate`](cli.md)** |
 | `no-raw-layout` | warn | In screen files only, found from the path with no configuration (a `views` / `screens` / `pages` / `windows` folder, or a name ending in `View`, `Screen`, `Page` or `Window`, such as `SettingsView/` or `settingsWindow/`; never `layout/`, stories or tests): each raw `div` / `span` / `section`, and each `Box` / `Stack` imported from `@rocket.chat/fuselage` (option `primitives`). A screen composes named containers. The count is layout debt for the audit trend; it never fails the gate |
+| `no-stale-version-workaround` | warn | A comment that says shortcut, workaround, hack, todo or fixme and names a Fuselage package version (`fuselage`, `icons`, `fuselage-tokens`, `fuselage-hooks`, `fuselage-forms`) at or below the installed one. It reads JS comments and the CSS comments in template strings. Such a workaround outlived the version it was for: do what it says, or delete it. |
 
-## Resolver-injected rules (`valid-color-token`, `no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`)
+## Resolver-injected rules (`valid-color-token`, `no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop`, `no-stale-version-workaround`)
 
-`valid-color-token`, `no-deprecated-fuselage-export` and `no-deprecated-fuselage-prop` need live data from the installed
-Fuselage package, which `fuselage-gate` injects from `resolve.mjs` at run-time. Without their
+`valid-color-token`, `no-deprecated-fuselage-export`, `no-deprecated-fuselage-prop` and `no-stale-version-workaround` need live data from the installed
+Fuselage packages, which `fuselage-gate` injects from `resolve.mjs` at run-time. Without their
 respective injected options they are complete **no-ops** — they never false-positive on a
 standalone `eslint` run.
 

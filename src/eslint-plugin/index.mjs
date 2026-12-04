@@ -1,7 +1,7 @@
 /**
  * ESLint plugin — fuselage-craft-gate
  *
- * Exposes the ten gate rules as a standard ESLint plugin object.
+ * Exposes the gate rules as a standard ESLint plugin object.
  * Import this in eslint.config.mjs via the local path.
  */
 
@@ -16,6 +16,7 @@ import validColorToken from './valid-color-token.mjs';
 import noDeprecatedFuselageExport from './no-deprecated-fuselage-export.mjs';
 import noDeprecatedFuselageProp from './no-deprecated-fuselage-prop.mjs';
 import noRawLayout from './no-raw-layout.mjs';
+import noStaleVersionWorkaround from './no-stale-version-workaround.mjs';
 
 export default {
   meta: {
@@ -33,5 +34,6 @@ export default {
     'no-deprecated-fuselage-export': noDeprecatedFuselageExport,
     'no-deprecated-fuselage-prop': noDeprecatedFuselageProp,
     'no-raw-layout': noRawLayout,
+    'no-stale-version-workaround': noStaleVersionWorkaround,
   },
 };
