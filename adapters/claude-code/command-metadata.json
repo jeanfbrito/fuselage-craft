@@ -40,7 +40,7 @@
     {
       "name": "clarify",
       "category": "Fix",
-      "purpose": "Fix UX copy: labels, button text, errors, helper text, empty states. STOP to confirm audience + mental state; NEVER list enforced; handoff to polish on green.",
+      "purpose": "Fix UX copy: labels, button text, errors, helper text, empty states. STOP to confirm audience + mental state; the \"never\" list is enforced; handoff to polish on green.",
       "referenceFile": "reference/clarify.md"
     },
     {
@@ -58,7 +58,7 @@
     {
       "name": "craft",
       "category": "Build",
-      "purpose": "Shape-confirm ≠ code-green (second STOP for token/state plan); build with Fuselage only — NEVER hand-roll; all states; gate closes; visual loop; user summary.",
+      "purpose": "Shape-confirm ≠ code-green (second stop for the token and state plan); build with Fuselage only, because a hand-rolled control drifts from the design system; all states; gate closes; visual loop; user summary.",
       "referenceFile": "reference/craft.md"
     }
   ]

@@ -100,7 +100,7 @@ not installed, path checked).
 
 # Rules
 
-- Read-only. NEVER edit files.
+- Read-only: do not edit files, so that the author keeps control of the fix.
 - Scope is the changed `.tsx` files only — do not audit the whole tree
   unless explicitly asked.
 - Never hardcode a token name, value, or list in your reasoning or in this

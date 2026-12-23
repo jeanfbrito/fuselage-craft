@@ -63,7 +63,7 @@ The target repo depends on Fuselage. Resolve against what is actually installed:
 
 ## Output contract (every command obeys)
 
-Generated or modified product code MUST:
+Generated or modified product code must:
 
 - **Carry no literal design values.** No hex, no px spacing, no font-size/weight, no
   `box-shadow`. Use token-name references: `color='default'`, `backgroundColor='surface-tint'`
@@ -202,10 +202,10 @@ above. Setup (below) runs first either way.
 | `polish`   | Refine   | Final pre-ship pass: reads audit snapshot (STOP if missing); drains P0 backlog; re-runs gate + reads trend; code hygiene; visual rhythm.                                    | [reference/polish.md](reference/polish.md)     |
 | `harden`   | Refine   | Production-readiness: edge cases, i18n, RTL, logical spacing, input validation, performance resilience, a11y — all through Fuselage; handoff to polish.                     | [reference/harden.md](reference/harden.md)     |
 | `critique` | Evaluate | UX heuristic review: hierarchy, cognitive load, IA, affordances, a11y. HIGH/MED/LOW scored findings. Snapshot + suppression + trend. No code, no gate.                      | [reference/critique.md](reference/critique.md) |
-| `clarify`  | Fix      | Fix UX copy: labels, button text, errors, helper text, empty states. STOP to confirm audience + mental state; NEVER list enforced; handoff to polish on green.              | [reference/clarify.md](reference/clarify.md)   |
+| `clarify`  | Fix      | Fix UX copy: labels, button text, errors, helper text, empty states. STOP to confirm audience + mental state; the "never" list is enforced; handoff to polish on green.              | [reference/clarify.md](reference/clarify.md)   |
 | `adapt`    | Fix      | Replace literal media queries with `useBreakpoints`/`useMediaQuery`; source-context audit; logical spacing; honors `usePrefersReducedMotion`; handoff to polish.            | [reference/adapt.md](reference/adapt.md)       |
 | `shape`    | Build    | Discovery interview (≥1 Q-round, STOP if ambiguous) + Fuselage composition tree + token/state plan. STOP after output — no product code.                                    | [reference/shape.md](reference/shape.md)       |
-| `craft`    | Build    | Shape-confirm ≠ code-green (second STOP for token/state plan); build with Fuselage only — NEVER hand-roll; all states; gate closes; visual loop; user summary.              | [reference/craft.md](reference/craft.md)       |
+| `craft`    | Build    | Shape-confirm ≠ code-green (second stop for the token and state plan); build with Fuselage only, because a hand-rolled control drifts from the design system; all states; gate closes; visual loop; user summary.              | [reference/craft.md](reference/craft.md)       |
 
 ## Setup (every command, before work)
 
